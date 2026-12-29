@@ -73,7 +73,8 @@ async function boot() {
   scene.add(createGround(rnd));
   scene.add(createOuterSand());
 
-  const effects = new Effects(scene, rnd);
+  // cosmetic effects get their own stream so particles never shift gameplay randomness
+  const effects = new Effects(scene, makeRng(RNG_SEED ^ 0x5bd1e995));
 
   const ctx = {
     scene,
@@ -220,6 +221,7 @@ async function boot() {
 
   renderer.info.autoReset = false;
   let paused = false;
+  let endCam = false;
   window.addEventListener('keydown', (e) => {
     if (e.repeat) return;
     const k = e.key.toLowerCase();
@@ -228,6 +230,47 @@ async function boot() {
   });
 
   let frameCount = 0;
+  // presentation-only per-frame work: end camera pull-back, tank engine rumble
+  function presentation(dt) {
+    const over = !!match && match.state !== 'playing';
+    if (over && !endCam) endCam = true;
+    if (over && endCam) rig.viewHeight += (Math.max(52, rig.viewHeight) - rig.viewHeight) * Math.min(1, dt * 1.6);
+    if (audio.ctx) {
+      let best = 1e9;
+      for (const u of world.units) {
+        if (!u.alive || !u.type.vehicle) continue;
+        const d = Math.hypot(u.x - rig.target.x, u.z - rig.target.y);
+        if (d < best) best = d;
+      }
+      audio.setEngine(best > 70 ? 0 : 1 - best / 70);
+    }
+  }
+
+  // full delegation also fires commander abilities at dense enemy clusters
+  let cmdTimer = 10;
+  function commanderAI(dt) {
+    if (!squadAI.global) return;
+    cmdTimer -= dt;
+    if (cmdTimer > 0) return;
+    cmdTimer = 13;
+    if (!abilities.ready('strike')) return;
+    let best = null;
+    for (const u of world.units) {
+      if (!u.alive || u.team !== 'enemy') continue;
+      let n = 0, sx = 0, sz = 0;
+      for (const o of world.units) {
+        if (!o.alive || o.team !== 'enemy') continue;
+        if (Math.hypot(o.x - u.x, o.z - u.z) <= 6) { n++; sx += o.x; sz += o.z; }
+      }
+      if (n >= 4 && (!best || n > best.n)) best = { n, x: sx / n, z: sz / n };
+    }
+    if (!best) return;
+    const near = world.squads.some((s) => s.team === 'player' && s.alive.length &&
+      Math.hypot(s.alive[0].x - best.x, s.alive[0].z - best.z) < 45);
+    if (!near) return;
+    if (abilities.beginTargeting('strike')) abilities.confirm(best.x, best.z);
+  }
+
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
@@ -236,12 +279,15 @@ async function boot() {
     renderer.info.reset();
 
     input.update(dt);
-    if (started && !paused) {
+    const over = !!match && match.state !== 'playing';
+    if (started && !paused && !over) {
       world.update(dt);
       match.update(dt);
       squadAI.update(dt);
       abilities.update(dt);
+      commanderAI(dt);
     }
+    presentation(dt);
     unitView.update(dt, rig.camera, rig.target);
     effects.update(dt);
 
@@ -266,7 +312,7 @@ async function boot() {
   window.__game = {
     rig, world, unitView, renderer, scene, camera: rig.camera, input, hud, nav, effects, stats,
     get match() { return match; },
-    squadAI, audio, abilities, rnd,
+    squadAI, audio, abilities, rnd, presentation, commanderAI,
     squadCount: { player: playerSquads.length, enemy: enemySquads.length },
     moveAll(x, z) {
       for (const s of world.squads.filter((s) => s.team === 'player')) world.issueMove(s, x, z);

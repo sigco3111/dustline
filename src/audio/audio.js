@@ -111,6 +111,37 @@ export class Audio {
     this.tone({ freq: 70, dur: 0.45, gain: 0.2, type: 'sine', slideTo: 32 });
   }
 
+  // continuous tank engine rumble, level 0..1 from the nearest vehicle
+  engineStart() {
+    if (!this.ctx || this.engine) return;
+    const t = this.ctx.currentTime;
+    const a = this.ctx.createOscillator();
+    a.type = 'sawtooth';
+    a.frequency.value = 44;
+    const b = this.ctx.createOscillator();
+    b.type = 'square';
+    b.frequency.value = 27;
+    const lp = this.ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 190;
+    const g = this.ctx.createGain();
+    g.gain.value = 0;
+    a.connect(lp);
+    b.connect(lp);
+    lp.connect(g).connect(this.master);
+    a.start(t);
+    b.start(t);
+    this.engine = { a, b, g };
+  }
+
+  setEngine(level) {
+    if (!this.ctx) return;
+    if (!this.engine) this.engineStart();
+    if (!this.engine) return;
+    const target = this.muted ? 0 : Math.max(0, Math.min(1, level)) * 0.14;
+    this.engine.g.gain.setTargetAtTime(target, this.ctx.currentTime, 0.3);
+  }
+
   click() {
     if (!this.ctx || this.muted) return;
     this.tone({ freq: 880, dur: 0.05, gain: 0.08, type: 'square', slideTo: 660 });
