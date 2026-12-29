@@ -81,7 +81,7 @@ export const ECONOMY = {
 };
 
 export const VICTORY = {
-  scoreToWin: 600,
+  scoreToWin: 1400,
   pointScorePerSec: 1,
   hqHp: 2000,
   matchSeconds: 600,
