@@ -448,7 +448,7 @@ export class UnitView {
       for (const u of s.alive) { hp += u.hp; max += u.maxHp; }
       if (max <= 0) continue;
       const frac = Math.max(0, Math.min(1, hp / max));
-      if (frac > 0.995) continue;
+      if (frac > 0.995 && !s.selected) continue;
       const c = s.center;
       const y = 2.35;
       this.tmpQ.copy(camera.quaternion);
