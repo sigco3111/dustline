@@ -143,7 +143,9 @@ async function boot() {
   const abilities = new Abilities({ world, effects, audio, scene, rnd });
   world.combat = new Combat({ world, effects, sight, rnd, audio, abilities });
   const playerSquads = spawnRoster(world, 'player', -34, 0, 5);
-  const enemySquads = spawnRoster(world, 'enemy', 34, 0, 5);
+  // easy sends fewer tanks, so the opening fight is not a wall for new players
+  const enemyTrim = startDiff.id === 'easy' ? { tank: 2 } : null;
+  const enemySquads = spawnRoster(world, 'enemy', 34, 0, 5, enemyTrim);
 
   const swatGltf = await loadGLTF('assets/umm/Individual%20Characters/glTF/Swat.gltf');
   const tankGltf = await loadGLTF('assets/heavy-tank/heavy_tank00.glb');

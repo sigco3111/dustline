@@ -298,12 +298,14 @@ export const M0_ROSTER = [
   ['tank', 3],
 ];
 
-export function spawnRoster(world, team, originX, originZ, rows = 5) {
+export function spawnRoster(world, team, originX, originZ, rows = 5, trim = null) {
   const squads = [];
   let i = 0;
   const perRow = Math.ceil(M0_ROSTER.length / rows);
   for (const [typeId, count] of M0_ROSTER) {
+    const skip = trim?.[typeId] ?? 0;
     for (let k = 0; k < count; k++) {
+      if (k < skip) continue;
       const col = Math.floor(i / rows);
       const row = i % rows;
       const x = originX - (team === 'player' ? 1 : -1) * col * 7.0;
