@@ -142,6 +142,16 @@ export class Audio {
     this.engine.g.gain.setTargetAtTime(target, this.ctx.currentTime, 0.3);
   }
 
+  // distant battle rumble: keeps the map feeling alive without a soundtrack
+  ambientTick(dt) {
+    if (!this.ctx || this.muted) return;
+    this.ambTimer = (this.ambTimer ?? 5) - dt;
+    if (this.ambTimer > 0) return;
+    this.ambTimer = 9 + Math.random() * 13;
+    this.burst({ dur: 0.9, freq: 110 + Math.random() * 90, q: 0.4, gain: 0.075, type: 'lowpass' });
+    this.tone({ freq: 46 + Math.random() * 18, dur: 0.8, gain: 0.045, type: 'sine', slideTo: 26 });
+  }
+
   click() {
     if (!this.ctx || this.muted) return;
     this.tone({ freq: 880, dur: 0.05, gain: 0.08, type: 'square', slideTo: 660 });

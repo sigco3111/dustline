@@ -243,6 +243,7 @@ async function boot() {
         if (d < best) best = d;
       }
       audio.setEngine(best > 70 ? 0 : 1 - best / 70);
+      audio.ambientTick(dt);
     }
   }
 
