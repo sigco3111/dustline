@@ -22,6 +22,12 @@ const CSS = `
   #selection .cov0 { color: #e08a6a; }
   #selection .cov2 { color: #d8cf9a; }
   #selection .cov3 { color: #9fd0a0; }
+  #selection .deleg { display: inline-block; margin-left: 4px; padding: 0 4px; border-radius: 3px;
+                      background: rgba(226,200,138,0.22); border: 1px solid rgba(226,200,138,0.45);
+                      color: #e8d7a4; font-size: 9px; }
+  #toast { position: absolute; top: 62px; left: 50%; transform: translateX(-50%); padding: 5px 12px;
+           background: rgba(24,22,18,0.86); border: 1px solid rgba(226,206,166,0.3); border-radius: 4px;
+           font-size: 11px; color: #efe6d2; opacity: 0; transition: opacity 0.25s; }
   #hint { bottom: 14px; right: 14px; font-size: 11px; line-height: 1.6; color: #cbc1ad; text-align: right; }
   #hint kbd { display: inline-block; min-width: 15px; padding: 1px 4px; margin: 0 1px; font-size: 10px; text-align: center;
               background: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.16); border-radius: 3px; color: #efe6d2; }
@@ -48,6 +54,14 @@ const CSS = `
   #prod .qi { width: 26px; height: 26px; border: 1px solid rgba(226,206,166,0.35); border-radius: 4px;
               font-size: 9px; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; color: #e6d9bd; }
   #prod .qi i { position: absolute; bottom: 0; left: 0; height: 3px; background: #e2c88a; }
+  #end { position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+         flex-direction: column; gap: 14px; background: rgba(10,9,7,0.62); pointer-events: auto; }
+  #end.show { display: flex; }
+  #end .title { font-size: 34px; letter-spacing: 0.14em; color: #f4ead4; text-transform: uppercase; }
+  #end .sub { font-size: 13px; color: #c8bda6; }
+  #end button { margin-top: 6px; padding: 9px 20px; font-family: inherit; font-size: 13px; color: #1b1915;
+                background: #e2c88a; border: none; border-radius: 5px; cursor: pointer; }
+  #end button:hover { background: #f0d99f; }
   #selrect { position: fixed; border: 1px solid rgba(159,208,255,0.9); background: rgba(159,208,255,0.12);
              pointer-events: none; display: none; }
   #loading { position: fixed; inset: 0; background: #14120f; display: flex; align-items: center; justify-content: center;
@@ -76,8 +90,11 @@ export class Hud {
       <div id="selection"></div>
       <div id="hint" class="panel">
         <kbd>LMB</kbd> select / drag box &nbsp; <kbd>RMB</kbd> move<br>
-        <kbd>WASD</kbd> pan &nbsp; <kbd>wheel</kbd> zoom &nbsp; <kbd>Z</kbd><kbd>X</kbd> rotate &nbsp; <kbd>Space</kbd> focus
+        <kbd>WASD</kbd> pan &nbsp; <kbd>wheel</kbd> zoom &nbsp; <kbd>Z</kbd><kbd>X</kbd> rotate &nbsp; <kbd>Space</kbd> focus<br>
+        <kbd>D</kbd> 분대 위임 &nbsp; <kbd>G</kbd> 전체 위임 (수동 명령 시 즉시 복귀)
       </div>
+      <div id="toast"></div>
+      <div id="end"><div class="title"></div><div class="sub"></div><button>다시 하기</button></div>
       <div id="selrect"></div>
     `;
     if (!this.showHud) root.style.display = 'none';
@@ -86,6 +103,11 @@ export class Hud {
     this.statsEl = root.querySelector('#stats');
     this.topEl = root.querySelector('#top');
     this.prodEl = root.querySelector('#prod');
+    this.toastEl = root.querySelector('#toast');
+    this.endEl = root.querySelector('#end');
+    this.endShown = false;
+    this.endEl.querySelector('button').addEventListener('click', () => location.reload());
+    this.toastTimer = 0;
     this.topKey = '';
     this.prodKey = '';
     this.onQueue = opts.onQueue || null;
@@ -121,6 +143,14 @@ export class Hud {
 
   renderMatch(match) {
     if (!match) return;
+    if (match.state !== 'playing' && !this.endShown) {
+      this.endShown = true;
+      const win = match.state === 'won';
+      this.endEl.querySelector('.title').textContent = win ? '승리' : match.state === 'draw' ? '무승부' : '패배';
+      this.endEl.querySelector('.sub').textContent =
+        `점수 ${Math.floor(match.score.player)} : ${Math.floor(match.score.enemy)} · ${Math.floor(match.time / 60)}분 ${Math.floor(match.time % 60)}초`;
+      this.endEl.classList.add('show');
+    }
     const s = match.summary();
     const mm = Math.floor(s.time / 60), ss = Math.floor(s.time % 60);
     const topKey = `${s.supply}|${Math.round(s.income)}|${s.pop}|${s.score}|${s.enemyScore}|${mm}:${ss}|${s.points.map((p) => p.owner).join('')}`;
@@ -161,7 +191,18 @@ export class Hud {
     }
   }
 
+  flashDelegation(on) {
+    if (!this.toastEl) return;
+    this.toastEl.textContent = on ? '위임 — AI가 분대를 지휘합니다 (수동 명령 시 즉시 복귀)' : '위임 해제 — 수동 조작';
+    this.toastEl.style.opacity = '1';
+    this.toastTimer = 2.2;
+  }
+
   update(dt, stats = {}) {
+    if (this.toastTimer > 0) {
+      this.toastTimer -= dt;
+      if (this.toastTimer <= 0) this.toastEl.style.opacity = '0';
+    }
     this.fpsAvg = this.fpsAvg * 0.92 + (1 / Math.max(dt, 0.0001)) * 0.08;
     const alive = this.world.units.filter((u) => u.alive);
     const playerUnits = alive.filter((u) => u.team === 'player');
@@ -176,7 +217,7 @@ export class Hud {
 
   renderSelection() {
     const selected = this.world.squads.filter((s) => s.selected && s.alive.length);
-    const key = selected.map((s) => `${s.id}:${s.alive.length}:${Math.round((s.alive[0]?.coverNow ?? 0) * 2)}:${s.alive[0]?.entrenched ? 1 : 0}`).join(',');
+    const key = selected.map((s) => `${s.id}:${s.alive.length}:${Math.round((s.alive[0]?.coverNow ?? 0) * 2)}:${s.alive[0]?.entrenched ? 1 : 0}:${s.delegated ? 1 : 0}`).join(',');
     if (key === this.lastSelKey) return;
     this.lastSelKey = key;
     if (!selected.length) {
@@ -192,7 +233,7 @@ export class Hud {
       const coverTxt = entrenched ? '진지' : cover > 1.4 ? '완전 엄폐' : cover > 0.6 ? '부분 엄폐' : '엄폐 없음';
       const coverCls = entrenched || cover > 1.4 ? 'cov3' : cover > 0.6 ? 'cov2' : 'cov0';
       return `<div class="card">
-        <div class="t">${s.type.name}</div>
+        <div class="t">${s.type.name}${s.delegated ? '<span class="deleg">위임</span>' : ''}</div>
         <div class="s">${men}/${total} · <span class="${coverCls}">${coverTxt}</span></div>
         <div class="bar"><i style="width:${(hp * 100).toFixed(0)}%"></i></div>
       </div>`;

@@ -92,6 +92,7 @@ export class Match {
     const dir = team === 'player' ? 1 : -1;
     const jitter = this.rnd.range(-4, 4);
     const squad = this.world.spawnSquad(team, typeId, base.x + dir * 9, base.z + jitter, dir > 0 ? Math.PI / 2 : -Math.PI / 2);
+    if (this.autoDelegate && this.autoDelegate(team)) squad.delegated = true;
     return squad;
   }
 
@@ -124,7 +125,7 @@ export class Match {
     // placeholder enemy pressure until the M4 AI lands
     this.enemyTimer -= dt;
     if (this.enemyTimer <= 0) {
-      this.enemyTimer = 22;
+      this.enemyTimer = 30;
       const pick = this.rnd() < 0.55 ? 'rifle' : this.rnd() < 0.6 ? 'mg' : 'at';
       if (this.canQueue('enemy', pick)) this.queue('enemy', pick);
     }

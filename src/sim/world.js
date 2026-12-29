@@ -45,6 +45,8 @@ export class Squad {
     this.units = units;
     this.order = null; // { kind:'move'|'hold', x, z }
     this.selected = false;
+    this.delegated = false;
+    this.aiTimer = 0;
     this.name = `${type.name} #${id}`;
   }
   get alive() { return this.units.filter((u) => u.alive); }

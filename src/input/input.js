@@ -153,6 +153,8 @@ export class Input {
   issueMove(g) {
     const selected = this.world.squads.filter((s) => s.selected);
     if (!selected.length) return;
+    // any manual order takes the squad back from delegation immediately
+    for (const s of selected) if (s.delegated) { s.delegated = false; this.onSelectChange?.(); }
     // spread multiple squads around the click point
     const n = selected.length;
     const cols = Math.ceil(Math.sqrt(n));
@@ -185,6 +187,21 @@ export class Input {
       }
     }
     if (e.code === 'Escape') this.clearSelection();
+    if (e.code === 'KeyD') {
+      const sel = this.world.squads.filter((s) => s.selected);
+      const on = sel.some((s) => !s.delegated);
+      for (const s of sel) s.delegated = on;
+      this.onDelegationChange?.(on);
+      this.onSelectChange?.();
+    }
+    if (e.code === 'KeyG') {
+      const all = this.world.squads.filter((s) => s.team === 'player');
+      const on = all.some((s) => !s.delegated);
+      for (const s of all) s.delegated = on;
+      this.onGlobalDelegation?.(on);
+      this.onDelegationChange?.(on);
+      this.onSelectChange?.();
+    }
     if (e.code === 'KeyZ') this.rig.rotate(1);
     if (e.code === 'KeyX') this.rig.rotate(-1);
   }

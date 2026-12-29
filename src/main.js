@@ -14,6 +14,7 @@ import {
 import { NavGrid } from './sim/nav.js';
 import { SightGrid, Combat } from './sim/combat.js';
 import { Match } from './sim/match.js';
+import { SquadAI } from './sim/delegate.js';
 import { World, spawnRoster } from './sim/world.js';
 import { UnitView } from './units/unitView.js';
 import { Input } from './input/input.js';
@@ -118,6 +119,9 @@ async function boot() {
   const unitView = new UnitView({ scene, world, swatGltf, tankGltf, rnd });
 
   match = new Match({ world, effects, rnd, scene });
+  const squadAI = new SquadAI({ world, match, nav, rnd });
+  for (const s of world.squads) if (s.team === 'enemy') s.delegated = true;
+  match.autoDelegate = (team) => team === 'enemy' || squadAI.global;
 
   hud.world = world;
   hud.setLoading(1, 'ready');
@@ -128,6 +132,8 @@ async function boot() {
     world,
     hud,
     onSelectChange: () => hud.renderSelection(),
+    onDelegationChange: (on) => hud.flashDelegation?.(on),
+    onGlobalDelegation: (on) => { squadAI.global = on; },
   });
 
   // ---- camera start ----
@@ -171,6 +177,7 @@ async function boot() {
     input.update(dt);
     world.update(dt);
     match.update(dt);
+    squadAI.update(dt);
     unitView.update(dt, rig.camera, rig.target);
     effects.update(dt);
 
@@ -193,6 +200,7 @@ async function boot() {
   window.__game = {
     rig, world, unitView, renderer, scene, camera: rig.camera, input, hud, nav, effects, stats,
     get match() { return match; },
+    squadAI,
     squadCount: { player: playerSquads.length, enemy: enemySquads.length },
     moveAll(x, z) {
       for (const s of world.squads.filter((s) => s.team === 'player')) world.issueMove(s, x, z);
