@@ -182,6 +182,7 @@ async function boot() {
     rig,
     world,
     hud,
+    effects,
     onSelectChange: () => { hud.renderSelection(); hud.tutorialEvent('select'); },
     onDelegationChange: (on) => hud.flashDelegation?.(on),
     onGlobalDelegation: (on) => { squadAI.global = on; },

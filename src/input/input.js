@@ -2,12 +2,13 @@ import * as THREE from 'three';
 import { CAMERA } from '../config.js';
 
 export class Input {
-  constructor({ canvas, rig, world, hud, abilities, onSelectChange, onDelegationChange, onGlobalDelegation }) {
+  constructor({ canvas, rig, world, hud, abilities, effects, onSelectChange, onDelegationChange, onGlobalDelegation }) {
     this.canvas = canvas;
     this.rig = rig;
     this.world = world;
     this.hud = hud;
     this.abilities = abilities;
+    this.effects = effects;
     this.onSelectChange = onSelectChange;
     this.onDelegationChange = onDelegationChange;
     this.onGlobalDelegation = onGlobalDelegation;
@@ -241,6 +242,7 @@ export class Input {
     // any manual order takes the squad back from delegation immediately
     for (const s of selected) if (s.delegated) { s.delegated = false; this.onSelectChange?.(); }
     // spread multiple squads around the click point
+    this.effects?.orderPing(g.x, g.z, 0x9fd8ff);
     const n = selected.length;
     const cols = Math.ceil(Math.sqrt(n));
     selected.forEach((s, i) => {

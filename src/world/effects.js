@@ -29,6 +29,33 @@ export class Effects {
     this.tracerLines.renderOrder = 4;
     scene.add(this.tracerLines);
     this.tracers = [];
+
+    // order ping: a few flat rings that expand and fade where the player ordered a move
+    this.pingGeo = new THREE.RingGeometry(0.62, 0.92, 30);
+    this.pingMat = new THREE.MeshBasicMaterial({
+      color: 0x9fd8ff, transparent: true, opacity: 0.9, depthWrite: false, depthTest: false, side: THREE.DoubleSide,
+    });
+    this.pings = [];
+    for (let i = 0; i < 6; i++) {
+      const m = new THREE.Mesh(this.pingGeo, this.pingMat.clone());
+      m.rotation.x = -Math.PI / 2;
+      m.visible = false;
+      m.renderOrder = 3;
+      scene.add(m);
+      this.pings.push({ mesh: m, life: 0 });
+    }
+    this.pingIdx = 0;
+  }
+
+  orderPing(x, z, color = 0x9fd8ff) {
+    const p = this.pings[this.pingIdx];
+    this.pingIdx = (this.pingIdx + 1) % this.pings.length;
+    p.life = 0.65;
+    p.mesh.position.set(x, 0.09, z);
+    p.mesh.visible = true;
+    p.mesh.material.color.setHex(color);
+    p.mesh.scale.setScalar(1);
+    p.mesh.material.opacity = 0.9;
   }
 
   addDynamic(p) {
@@ -166,6 +193,17 @@ export class Effects {
       const alpha = p.alpha * (p.flicker ? k : Math.min(1, k * 1.6));
       const batch = p.additive ? this.fire : this.smoke;
       batch.add(p.x, p.y, p.z, p.size * (p.grow ? 1 + (1 - k) * p.grow : 1), alpha, p.color, p.rot);
+    }
+
+    // order pings: expand outward and fade
+    for (const p of this.pings) {
+      if (p.life <= 0) continue;
+      p.life -= dt;
+      if (p.life <= 0) { p.mesh.visible = false; continue; }
+      const k = p.life / 0.65;           // 1 -> 0
+      const grow = 1 + (1 - k) * 2.6;
+      p.mesh.scale.setScalar(grow);
+      p.mesh.material.opacity = 0.9 * k * k;
     }
 
     // tracers
