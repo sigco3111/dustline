@@ -89,6 +89,22 @@ export class SquadAI {
     const points = this.match?.points ?? [];
     if (!points.length) return null;
     let objective = null, bestD = Infinity;
+    // shut out of every point: concentrate the whole force on one objective instead of splitting up
+    let ownedByUs = 0;
+    for (const p of points) if (p.owner === squad.team) ownedByUs++;
+    if (ownedByUs === 0) {
+      let cx = 0, cz = 0, n = 0;
+      for (const u of this.world.units) {
+        if (!u.alive || u.team !== squad.team) continue;
+        cx += u.x; cz += u.z; n++;
+      }
+      if (n) { cx /= n; cz /= n; }
+      for (const p of points) {
+        const d = Math.hypot(p.x - cx, p.z - cz);
+        if (d < bestD) { bestD = d; objective = p; }
+      }
+      return objective;
+    }
     for (const p of points) {
       if (p.owner === squad.team) continue;
       const d = Math.hypot(p.x - center.x, p.z - center.z);

@@ -76,6 +76,7 @@ export const COVER_MULT = [1.0, 0.6, 0.35];
 export const ECONOMY = {
   supplyBase: 3.0,       // per second
   supplyPerPoint: 2.0,
+  comebackBonus: 2.0,   // extra income when a side holds no point while the other holds 2+
   supplyPerDepot: 1.5,
   popCap: 120,
 };

@@ -68,9 +68,15 @@ export class Match {
 
   income(team) {
     let owned = 0;
-    for (const p of this.points) if (p.owner === team) owned++;
+    let theirs = 0;
+    for (const p of this.points) {
+      if (p.owner === team) owned++;
+      else if (p.owner) theirs++;
+    }
     const mult = this.incomeMult?.[team] ?? 1;
-    return (ECONOMY.supplyBase + owned * ECONOMY.supplyPerPoint) * mult;
+    // anti-snowball: a side shut out of every point still gets a trickle, so one bad opening is not the whole match
+    const comeback = owned === 0 && theirs >= 2 ? ECONOMY.comebackBonus : 0;
+    return (ECONOMY.supplyBase + owned * ECONOMY.supplyPerPoint + comeback) * mult;
   }
 
   canQueue(team, typeId) {
