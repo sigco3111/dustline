@@ -17,6 +17,12 @@ export class Input {
     this.attackMove = false;
     this.pointer = { x: 0, y: 0 };
     this.selectionRect = null;
+    this.pointers = new Map();
+    this.pinch = null;
+    this.longPress = null;
+    this.longPressed = false;
+
+    canvas.style.touchAction = 'none';
 
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     canvas.addEventListener('pointerdown', this.onPointerDown.bind(this));
@@ -41,6 +47,36 @@ export class Input {
 
   onPointerDown(e) {
     const g = this.ground(e);
+    if (e.pointerType === 'touch') {
+      this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY });
+      if (this.pointers.size === 2) {
+        // two fingers: pinch zoom + pan, and drop any one-finger gesture in progress
+        this.cancelLongPress();
+        this.drag = null;
+        this.selectionRect = null;
+        const pts = [...this.pointers.values()];
+        this.pinch = {
+          dist: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y),
+          cx: (pts[0].x + pts[1].x) / 2,
+          cy: (pts[0].y + pts[1].y) / 2,
+          vh: this.rig.viewHeight,
+          target: { x: this.rig.target.x, z: this.rig.target.y },
+        };
+        e.preventDefault();
+        return;
+      }
+      if (this.pointers.size === 1 && !this.abilities?.targeting) {
+        // one finger held still = move order (touch stand-in for right click)
+        const gp = g ? { x: g.x, z: g.z } : null;
+        this.longPress = setTimeout(() => {
+          this.longPress = null;
+          this.longPressed = true;
+          this.drag = null;
+          this.selectionRect = null;
+          if (gp) this.issueMove(gp);
+        }, 550);
+      }
+    }
     if (e.button === 1) {
       this.panning = { x: e.clientX, y: e.clientY, target: { x: this.rig.target.x, z: this.rig.target.y } };
       e.preventDefault();
@@ -62,6 +98,32 @@ export class Input {
   onPointerMove(e) {
     this.pointer.x = e.clientX;
     this.pointer.y = e.clientY;
+    if (e.pointerType === 'touch' && this.pointers.has(e.pointerId)) {
+      const p = this.pointers.get(e.pointerId);
+      p.x = e.clientX;
+      p.y = e.clientY;
+      if (this.longPress && Math.hypot(p.x - p.x0, p.y - p.y0) > 10) this.cancelLongPress();
+    }
+    if (this.pinch && this.pointers.size >= 2) {
+      const pts = [...this.pointers.values()];
+      const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      const cx = (pts[0].x + pts[1].x) / 2;
+      const cy = (pts[0].y + pts[1].y) / 2;
+      if (dist > 1 && this.pinch.dist > 1) {
+        this.rig.viewHeight = Math.max(CAMERA.minViewHeight, Math.min(CAMERA.maxViewHeight,
+          this.pinch.vh * (this.pinch.dist / dist)));
+      }
+      const scale = this.rig.viewHeight / this.canvas.clientHeight;
+      const right = this.rig.groundRight;
+      const fwd = this.rig.groundForward;
+      const dx = cx - this.pinch.cx;
+      const dy = cy - this.pinch.cy;
+      this.rig.setTarget(
+        this.pinch.target.x - (right.x * dx + fwd.x * -dy) * scale,
+        this.pinch.target.z - (right.y * dx + fwd.y * -dy) * scale,
+      );
+      return;
+    }
     if (this.abilities?.targeting) {
       const g = this.ground(e);
       if (g) this.abilities.updatePreview(g.x, g.z);
@@ -88,6 +150,17 @@ export class Input {
   }
 
   onPointerUp(e) {
+    if (e.pointerType === 'touch') {
+      this.pointers.delete(e.pointerId);
+      if (this.pointers.size < 2) this.pinch = null;
+      this.cancelLongPress();
+      if (this.longPressed) {
+        this.longPressed = false;
+        this.drag = null;
+        this.selectionRect = null;
+        return;
+      }
+    }
     if (this.panning && (e.button === 1 || e.buttons === 0)) {
       this.panning = null;
       return;
@@ -177,6 +250,13 @@ export class Input {
       const oz = (r - Math.ceil(n / cols) / 2 + 0.5) * 6.5;
       this.world.issueMove(s, g.x + ox, g.z + oz);
     });
+  }
+
+  cancelLongPress() {
+    if (this.longPress) {
+      clearTimeout(this.longPress);
+      this.longPress = null;
+    }
   }
 
   onWheel(e) {

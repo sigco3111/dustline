@@ -87,6 +87,21 @@ const CSS = `
   #end button { margin-top: 6px; padding: 9px 20px; font-family: inherit; font-size: 13px; color: #1b1915;
                 background: #e2c88a; border: none; border-radius: 5px; cursor: pointer; }
   #end button:hover { background: #f0d99f; }
+  @media (max-width: 1000px), (max-height: 560px) {
+    #hint { display: none; }
+    #stats { display: none; }
+    #minimap { width: 104px; height: 104px; right: 8px; bottom: 8px; }
+    #abilities { left: 8px; bottom: 62px; gap: 4px; }
+    #abilities button { padding: 6px 8px; font-size: 10.5px; }
+    #prod { bottom: 6px; gap: 4px; }
+    #prod button { padding: 6px 8px; font-size: 10.5px; }
+    #selection { bottom: 6px; left: 8px; }
+    #tut { left: 8px; top: 58px; width: 224px; font-size: 11px; }
+    body #touchhint { display: block; }
+  }
+  #touchhint { display: none; position: absolute; bottom: 58px; left: 50%; transform: translateX(-50%);
+    padding: 4px 10px; border-radius: 5px; background: rgba(20,18,15,0.72); font-size: 10.5px;
+    color: #cbc1ad; letter-spacing: 0.02em; pointer-events: none; }
   #tut { position: absolute; left: 14px; top: 72px; width: 272px; padding: 11px 13px 12px;
     background: linear-gradient(180deg, rgba(30,27,22,0.94), rgba(18,17,14,0.95));
     border: 1px solid rgba(226,200,138,0.5); border-radius: 8px; font-size: 12px; color: #ece3cd; display: none; z-index: 6; }
@@ -134,6 +149,7 @@ export class Hud {
       </div>
       <div id="tut"><div class="step"></div><div class="txt"></div><div class="bar"><i></i></div>
         <div class="skip">실제 조작으로 자동 진행 · Esc 로 닫기</div></div>
+      <div id="touchhint">탭 선택 · 길게 눌러 이동 · 두 손가락 확대/이동</div>
       <div id="toast"></div>
       <div id="intro"><div class="box">
         <h1>더스트라인 <span>DUSTLINE</span></h1>
