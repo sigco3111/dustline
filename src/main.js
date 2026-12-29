@@ -1,0 +1,214 @@
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MAP, CAMERA, RNG_SEED, CAPTURE_POINTS } from './config.js';
+import { makeRng } from './rng.js';
+import { createRenderer, createScene, createLighting, createComposer } from './render/stage.js';
+import { CameraRig } from './render/cameraRig.js';
+import { createGround, createOuterSand } from './world/terrain.js';
+import { buildCity } from './world/city.js';
+import { Effects } from './world/effects.js';
+import {
+  StaticBatch, createSandbagAssets, makeFacadeTextures, setShadows,
+  finalizeInstancedProps, finalizeDecals,
+} from './world/props.js';
+import { NavGrid } from './sim/nav.js';
+import { SightGrid, Combat } from './sim/combat.js';
+import { World, spawnRoster } from './sim/world.js';
+import { UnitView } from './units/unitView.js';
+import { Input } from './input/input.js';
+import { Hud } from './ui/hud.js';
+
+const q = new URLSearchParams(location.search);
+const SHOW_HUD = q.get('hud') !== '0';
+
+async function boot() {
+  const canvas = document.querySelector('#view');
+  const renderer = createRenderer(canvas);
+  const scene = createScene(renderer);
+  const rig = new CameraRig(window.innerWidth / window.innerHeight);
+  const lighting = createLighting(scene, { x: 0, z: 0 });
+  const { composer, grade } = createComposer(renderer, scene, rig.camera);
+
+  const hud = new Hud(null, { showHud: SHOW_HUD });
+  hud.setLoading(0.05, 'loading assets');
+
+  // ---- asset loading ----
+  const manager = new THREE.LoadingManager();
+  manager.onProgress = (_url, loaded, total) => hud.setLoading(0.05 + 0.7 * (loaded / total), 'loading assets');
+  const gltfLoader = new GLTFLoader(manager);
+  const loadGLTF = (url) => gltfLoader.loadAsync(url);
+
+  const rnd = makeRng(RNG_SEED);
+
+  scene.add(createGround(rnd));
+  scene.add(createOuterSand());
+
+  const effects = new Effects(scene, rnd);
+
+  const ctx = {
+    scene,
+    rnd,
+    loadGLTF,
+    effects,
+    cover: [],
+    obstacles: [],
+    sightBlockers: [],
+    buildings: [],
+    hqs: [],
+    sandbagAssets: createSandbagAssets(rnd),
+    facadeTex: makeFacadeTextures(rnd),
+    sandbagList: [],
+    rubbleList: [],
+    decalGeos: [],
+    scorchGeos: [],
+    stats: {},
+    buckets: {},
+    materials: {
+      concrete: new THREE.MeshStandardMaterial({ color: 0x847d6f, roughness: 0.95 }),
+      concreteDark: new THREE.MeshStandardMaterial({ color: 0x5f5b51, roughness: 0.98 }),
+    },
+  };
+  const staticBatch = new StaticBatch();
+  ctx.staticBatch = staticBatch;
+  ctx.rubbleMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 });
+  // one shared vertex-coloured mesh for all static props
+  ctx.buckets.slab = staticBatch.bucket(0x6b665a);
+  ctx.buckets.rail = staticBatch.bucket(0x3b3833);
+  ctx.buckets.ac = staticBatch.bucket(0x8b877b);
+  ctx.buckets.core = staticBatch.bucket(0x4a3f30);
+  ctx.buckets.ruin = staticBatch.bucket(0x847d6f);
+  ctx.buckets.rebar = staticBatch.bucket(0x5b4a3a);
+  ctx.buckets.metal = staticBatch.bucket(0x5b564c);
+  ctx.buckets.drum = staticBatch.bucket(0x7d5b39);
+  ctx.buckets.drumGreen = staticBatch.bucket(0x4d5a4a);
+  ctx.buckets.crate = staticBatch.bucket(0x8d6f47);
+  ctx.buckets.barrier = staticBatch.bucket(0xb9ae95);
+  ctx.buckets.pole = staticBatch.bucket(0x6a6053);
+  ctx.buckets.shrub = staticBatch.bucket(0x6b6a4a);
+  ctx.buckets.sandbox = staticBatch.bucket(0x9c9483);
+
+  hud.setLoading(0.78, 'building the district');
+  await buildCity(ctx);
+
+  // finalize merged static geometry: one draw call for all static props
+  finalizeInstancedProps(ctx);
+  finalizeDecals(ctx);
+  staticBatch.build(scene, 'static-props');
+
+  // ---- nav ----
+  const nav = new NavGrid({ size: MAP.size, cell: 0.5 });
+  for (const o of ctx.obstacles) nav.addObstacle(o);
+  nav.build();
+
+  // ---- world + units ----
+  const sight = new SightGrid(nav);
+  for (const o of ctx.sightBlockers) sight.addRect(o);
+
+  const world = new World({ nav, cover: ctx.cover, hqs: ctx.hqs, buildings: ctx.buildings });
+  world.combat = new Combat({ world, effects, sight, rnd });
+  const playerSquads = spawnRoster(world, 'player', -34, 0, 5);
+  const enemySquads = spawnRoster(world, 'enemy', 34, 0, 5);
+
+  const swatGltf = await loadGLTF('assets/umm/Individual%20Characters/glTF/Swat.gltf');
+  const tankGltf = await loadGLTF('assets/heavy-tank/heavy_tank00.glb');
+  hud.setLoading(0.95, 'spawning units');
+
+  const unitView = new UnitView({ scene, world, swatGltf, tankGltf, rnd });
+
+  hud.world = world;
+  hud.setLoading(1, 'ready');
+
+  const input = new Input({
+    canvas,
+    rig,
+    world,
+    hud,
+    onSelectChange: () => hud.renderSelection(),
+  });
+
+  // ---- camera start ----
+  const startTx = parseFloat(q.get('tx') ?? '-26');
+  const startTz = parseFloat(q.get('tz') ?? '0');
+  rig.setTarget(startTx, startTz);
+  if (q.get('vh')) {
+    rig.viewHeight = parseFloat(q.get('vh'));
+    rig.apply();
+  }
+  if (q.get('yaw')) {
+    rig.yaw = parseFloat(q.get('yaw'));
+    rig.apply();
+  }
+
+  // ---- resize ----
+  const onResize = () => {
+    const w = window.innerWidth, h = window.innerHeight;
+    renderer.setSize(w, h, false);
+    composer.setSize(w, h);
+    rig.setAspect(w / h);
+  };
+  window.addEventListener('resize', onResize);
+  onResize();
+
+  // ---- loop ----
+  let last = performance.now();
+  let acc = 0;
+  const clock = { fps: 60 };
+  const stats = { calls: 0, triangles: 0 };
+
+  renderer.info.autoReset = false;
+  let frameCount = 0;
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    frameCount++;
+    if (window.__game) window.__game.frames = frameCount;
+    renderer.info.reset();
+
+    input.update(dt);
+    world.update(dt);
+    unitView.update(dt, rig.camera, rig.target);
+    effects.update(dt);
+
+    grade.uniforms.time.value = now / 1000;
+    composer.render();
+
+    stats.calls = renderer.info.render.calls;
+    stats.triangles = renderer.info.render.triangles;
+    hud.drawSelectionRect(input.selectionRect);
+    hud.update(dt, stats);
+
+    window.__ready = true;
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  window.__frameErrors = [];
+  window.addEventListener('error', (e) => window.__frameErrors.push(String(e.message)));
+
+  window.__game = {
+    rig, world, unitView, renderer, scene, camera: rig.camera, input, hud, nav, effects, stats,
+    squadCount: { player: playerSquads.length, enemy: enemySquads.length },
+    moveAll(x, z) {
+      for (const s of world.squads.filter((s) => s.team === 'player')) world.issueMove(s, x, z);
+    },
+    selectAll() {
+      for (const s of world.squads.filter((s) => s.team === 'player')) input.selectSquad(s, true);
+    },
+    setShot(tx, tz, vh, yaw) {
+      if (tx !== undefined) rig.target.x = tx;
+      if (tz !== undefined) rig.target.y = tz;
+      if (vh !== undefined) rig.viewHeight = vh;
+      if (yaw !== undefined) rig.yaw = yaw;
+      rig.clamp();
+      rig.apply();
+    },
+    frames: 0,
+    statsNow: () => ({ fps: hud.fpsAvg, calls: stats.calls, triangles: stats.triangles, units: world.units.length, frames: window.__game ? window.__game.frames : 0 }),
+  };
+}
+
+boot().catch((e) => {
+  console.error(e);
+  const el = document.querySelector('#loading .lbl');
+  if (el) el.textContent = `error: ${e.message}`;
+  window.__error = String(e);
+});
