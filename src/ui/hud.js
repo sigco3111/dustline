@@ -25,6 +25,29 @@ const CSS = `
   #hint { bottom: 14px; right: 14px; font-size: 11px; line-height: 1.6; color: #cbc1ad; text-align: right; }
   #hint kbd { display: inline-block; min-width: 15px; padding: 1px 4px; margin: 0 1px; font-size: 10px; text-align: center;
               background: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.16); border-radius: 3px; color: #efe6d2; }
+  #top { top: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 16px; font-size: 12px; align-items: center; }
+  #top .lbl { color: #a89d88; font-size: 10px; letter-spacing: 0.08em; margin-right: 3px; }
+  #top b { color: #f6eeda; font-size: 13px; }
+  #top .inc { color: #9fd0a0; font-size: 10px; margin-left: 3px; }
+  #top .score { color: #e6d9bd; }
+  #top .pts { display: flex; gap: 4px; margin-left: 6px; }
+  #top .pt { width: 18px; height: 18px; border-radius: 3px; border: 1px solid rgba(226,206,166,0.3);
+             font-size: 10px; display: flex; align-items: center; justify-content: center; color: #1a1815; background: #8c8272; }
+  #top .pt.player { background: #6fa8ff; }
+  #top .pt.enemy { background: #ff7a5a; }
+  #top .timer { color: #cbc1ad; font-variant-numeric: tabular-nums; }
+  #prod { bottom: 14px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; pointer-events: auto; }
+  #prod button { background: linear-gradient(180deg, rgba(44,40,33,0.95), rgba(26,24,20,0.95));
+                 border: 1px solid rgba(226,206,166,0.3); border-radius: 5px; color: #efe6d2;
+                 font-family: inherit; font-size: 11px; padding: 5px 9px; cursor: pointer; min-width: 74px; text-align: left; }
+  #prod button:hover { border-color: rgba(240,220,180,0.6); background: rgba(60,54,44,0.95); }
+  #prod button:disabled { opacity: 0.42; cursor: default; }
+  #prod button .cost { color: #d8c88f; font-size: 10px; }
+  #prod button .pop { color: #9c9382; font-size: 10px; }
+  #prod .queue { display: flex; gap: 3px; align-items: center; margin-left: 6px; }
+  #prod .qi { width: 26px; height: 26px; border: 1px solid rgba(226,206,166,0.35); border-radius: 4px;
+              font-size: 9px; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; color: #e6d9bd; }
+  #prod .qi i { position: absolute; bottom: 0; left: 0; height: 3px; background: #e2c88a; }
   #selrect { position: fixed; border: 1px solid rgba(159,208,255,0.9); background: rgba(159,208,255,0.12);
              pointer-events: none; display: none; }
   #loading { position: fixed; inset: 0; background: #14120f; display: flex; align-items: center; justify-content: center;
@@ -48,6 +71,8 @@ export class Hud {
       <div id="title" class="panel">더스트라인 <span class="en">DUSTLINE</span><small>M1 전투 프로토타입</small>
         <small class="credit">3D 건물·차량 Polyfork (CC BY 4.0) · 병사 Quaternius (CC0) · 전차 32kda (CC0)</small></div>
       <div id="stats" class="panel"></div>
+      <div id="top" class="panel"></div>
+      <div id="prod" class="panel"></div>
       <div id="selection"></div>
       <div id="hint" class="panel">
         <kbd>LMB</kbd> select / drag box &nbsp; <kbd>RMB</kbd> move<br>
@@ -59,6 +84,11 @@ export class Hud {
     document.body.appendChild(root);
     this.root = root;
     this.statsEl = root.querySelector('#stats');
+    this.topEl = root.querySelector('#top');
+    this.prodEl = root.querySelector('#prod');
+    this.topKey = '';
+    this.prodKey = '';
+    this.onQueue = opts.onQueue || null;
     this.selEl = root.querySelector('#selection');
     this.rectEl = root.querySelector('#selrect');
     this.fpsAvg = 60;
@@ -87,6 +117,48 @@ export class Hud {
     this.rectEl.style.top = `${rect.y0}px`;
     this.rectEl.style.width = `${rect.x1 - rect.x0}px`;
     this.rectEl.style.height = `${rect.y1 - rect.y0}px`;
+  }
+
+  renderMatch(match) {
+    if (!match) return;
+    const s = match.summary();
+    const mm = Math.floor(s.time / 60), ss = Math.floor(s.time % 60);
+    const topKey = `${s.supply}|${Math.round(s.income)}|${s.pop}|${s.score}|${s.enemyScore}|${mm}:${ss}|${s.points.map((p) => p.owner).join('')}`;
+    if (topKey !== this.topKey) {
+      this.topKey = topKey;
+      this.topEl.innerHTML = `
+        <span><span class="lbl">보급</span><b>${s.supply}</b><span class="inc">+${s.income.toFixed(1)}/s</span></span>
+        <span><span class="lbl">인구</span><b>${s.pop}</b><span class="inc">/120</span></span>
+        <span class="score"><span class="lbl">점수</span><b>${s.score}</b> : <b>${s.enemyScore}</b></span>
+        <span class="pts">${s.points.map((p) => `<span class="pt ${p.owner || ''}">${p.id}</span>`).join('')}</span>
+        <span class="timer">${mm}:${String(ss).padStart(2, '0')}</span>`;
+    }
+    const prodKey = `${Math.floor(s.supply)}|${s.pop}|${s.queue.map((q) => q.typeId + Math.round(q.left)).join(',')}`;
+    if (prodKey !== this.prodKey) {
+      this.prodKey = prodKey;
+      const types = ['rifle', 'mg', 'at', 'mortar', 'tank'];
+      if (!this.prodBuilt) {
+        this.prodEl.innerHTML = types.map((id) => {
+          const t = UNIT_TYPES[id];
+          return `<button data-type="${id}"><div>${t.name}</div>
+            <span class="cost">${t.cost}</span> <span class="pop">· 인구 ${t.pop}</span></button>`;
+        }).join('') + '<div class="queue"></div>';
+        this.prodEl.querySelectorAll('button').forEach((b) => {
+          b.addEventListener('click', () => this.onQueue?.(b.dataset.type));
+        });
+        this.prodBuilt = true;
+      }
+      this.prodEl.querySelectorAll('button').forEach((b) => {
+        const t = UNIT_TYPES[b.dataset.type];
+        b.disabled = !(match.supply.player >= t.cost && match.pop.player + t.pop <= 120 && match.queues.player.length < 5);
+      });
+      const qEl = this.prodEl.querySelector('.queue');
+      qEl.innerHTML = match.queues.player.map((q) => {
+        const t = UNIT_TYPES[q.typeId];
+        const pct = Math.max(0, 100 - (q.left / q.total) * 100);
+        return `<div class="qi" title="${t.name}">${t.name.slice(0, 2)}<i style="width:${pct}%"></i></div>`;
+      }).join('');
+    }
   }
 
   update(dt, stats = {}) {

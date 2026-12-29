@@ -13,6 +13,7 @@ import {
 } from './world/props.js';
 import { NavGrid } from './sim/nav.js';
 import { SightGrid, Combat } from './sim/combat.js';
+import { Match } from './sim/match.js';
 import { World, spawnRoster } from './sim/world.js';
 import { UnitView } from './units/unitView.js';
 import { Input } from './input/input.js';
@@ -29,7 +30,8 @@ async function boot() {
   const lighting = createLighting(scene, { x: 0, z: 0 });
   const { composer, grade } = createComposer(renderer, scene, rig.camera);
 
-  const hud = new Hud(null, { showHud: SHOW_HUD });
+  let match = null;
+  const hud = new Hud(null, { showHud: SHOW_HUD, onQueue: (typeId) => match?.queue('player', typeId) });
   hud.setLoading(0.05, 'loading assets');
 
   // ---- asset loading ----
@@ -115,6 +117,8 @@ async function boot() {
 
   const unitView = new UnitView({ scene, world, swatGltf, tankGltf, rnd });
 
+  match = new Match({ world, effects, rnd, scene });
+
   hud.world = world;
   hud.setLoading(1, 'ready');
 
@@ -166,6 +170,7 @@ async function boot() {
 
     input.update(dt);
     world.update(dt);
+    match.update(dt);
     unitView.update(dt, rig.camera, rig.target);
     effects.update(dt);
 
@@ -176,6 +181,7 @@ async function boot() {
     stats.triangles = renderer.info.render.triangles;
     hud.drawSelectionRect(input.selectionRect);
     hud.update(dt, stats);
+    hud.renderMatch(match);
 
     window.__ready = true;
     requestAnimationFrame(frame);
@@ -186,6 +192,7 @@ async function boot() {
 
   window.__game = {
     rig, world, unitView, renderer, scene, camera: rig.camera, input, hud, nav, effects, stats,
+    get match() { return match; },
     squadCount: { player: playerSquads.length, enemy: enemySquads.length },
     moveAll(x, z) {
       for (const s of world.squads.filter((s) => s.team === 'player')) world.issueMove(s, x, z);
