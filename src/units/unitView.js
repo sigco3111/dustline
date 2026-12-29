@@ -5,9 +5,11 @@ import { RENDER } from '../config.js';
 import { mergeByMaterial } from '../world/props.js';
 
 const UNIFORM = {
-  player: 0x8b9370,
-  enemy: 0xa8845f,
+  player: 0xa8b57e, // olive
+  enemy: 0xcf9f6a,  // desert tan
 };
+// the Quaternius body materials are very dark; lift them so soldiers read at iso scale
+const LIFT = 0.3;
 
 /* ---------- merge the Quaternius SWAT parts + gear into one skinned mesh ---------- */
 // Gear (helmet / vest / rifle) is baked into the skinned geometry with weight 1 on the
@@ -36,7 +38,7 @@ function mergeSkinned(root, tintHex) {
     g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint16Array(si.array), 4));
     g.setAttribute('skinWeight', new THREE.BufferAttribute(new Float32Array(sw.array), 4));
     const mat = Array.isArray(sm.material) ? sm.material[0] : sm.material;
-    const base = new THREE.Color(mat && mat.color ? mat.color : 0xffffff);
+    const base = new THREE.Color(mat && mat.color ? mat.color : 0xffffff).lerp(new THREE.Color(0xffffff), LIFT);
     const count = g.attributes.position.count;
     const colors = new Float32Array(count * 3);
     for (let i = 0; i < count; i++) {
@@ -250,6 +252,16 @@ export class UnitView {
       this.tankMeshes.set(u.id, o);
     }
 
+    // ---- entrenchment ridges (one per entrenched squad) ----
+    const ridgeGeo = new THREE.BoxGeometry(2.6, 0.42, 0.62);
+    const ridgeMat = new THREE.MeshStandardMaterial({ color: 0x9a8a63, roughness: 0.98 });
+    this.ridges = new THREE.InstancedMesh(ridgeGeo, ridgeMat, 32);
+    this.ridges.castShadow = true;
+    this.ridges.receiveShadow = true;
+    this.ridges.count = 0;
+    this.ridges.frustumCulled = false;
+    scene.add(this.ridges);
+
     // ---- selection rings ----
     const ringGeo = new THREE.RingGeometry(0.42, 0.56, 20);
     ringGeo.rotateX(-Math.PI / 2);
@@ -370,6 +382,25 @@ export class UnitView {
       obj.position.set(u.x, 0, u.z);
       obj.rotation.y = u.yaw + Math.PI;
     }
+
+    // entrenchment ridges
+    let ridges = 0;
+    for (const squad of world.squads) {
+      const men = squad.alive;
+      if (!men.length || !men[0].entrenched) continue;
+      if (ridges >= 32) break;
+      const c = squad.center;
+      let yaw = 0;
+      for (const u of men) yaw += u.yaw;
+      yaw /= men.length;
+      this.tmpV.set(c.x, 0.2, c.z);
+      this.tmpQ.setFromEuler(new THREE.Euler(0, yaw, 0));
+      this.tmpS.set(1, 1, 1);
+      this.tmpM.compose(this.tmpV, this.tmpQ, this.tmpS);
+      this.ridges.setMatrixAt(ridges++, this.tmpM);
+    }
+    this.ridges.count = ridges;
+    this.ridges.instanceMatrix.needsUpdate = true;
 
     // selection rings
     let rc = 0;

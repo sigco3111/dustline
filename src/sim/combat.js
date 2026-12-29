@@ -165,6 +165,7 @@ export class Combat {
       const moving = (u.speedNow ?? 0) > 0.4;
       if (moving) { u.setup = 0; u.firing = false; continue; }
       u.setup = (u.setup ?? 0) + dt;
+      u.coverNow = Math.min(2, this.cover.evaluate(u, t) + (u.entrenched ? 1 : 0));
       if (u.setup < (type.setup ?? 0)) { u.firing = false; continue; }
 
       u.firing = true;
@@ -194,7 +195,9 @@ export class Combat {
 
   fire(u, t, dist) {
     const type = u.type;
-    const cover = this.cover.evaluate(t, u);
+    let cover = this.cover.evaluate(t, u);
+    if (u.entrenched) cover = Math.min(2, cover + 1);
+    t.coverNow = cover;
     const coverMult = COVER_MULT[cover];
     // band modifier: closer is more accurate
     const rel = dist / type.range;

@@ -31,6 +31,9 @@ export class Unit {
     this.firing = false;
     this.deathT = 0;
     this.speedNow = 0;
+    this.still = 0;          // seconds stationary
+    this.entrenched = false; // 15s stationary -> sandbag position, +1 cover
+    this.coverNow = 0;
   }
 }
 
@@ -260,6 +263,15 @@ export class World {
       u.speedNow = speed;
     } else {
       u.speedNow = 0;
+    }
+
+    // entrenchment: 15 s stationary builds a sandbag position (+1 cover until you move)
+    if ((u.speedNow ?? 0) < 0.25) {
+      u.still += dt;
+      if (u.still >= 15 && !u.entrenched) u.entrenched = true;
+    } else {
+      u.still = 0;
+      u.entrenched = false;
     }
 
     // map bounds

@@ -19,6 +19,9 @@ const CSS = `
   #selection .card .s { font-size: 10px; color: #b6ab95; margin-top: 2px; }
   #selection .card .bar { height: 3px; background: rgba(255,255,255,0.12); border-radius: 2px; margin-top: 5px; overflow: hidden; }
   #selection .card .bar i { display: block; height: 100%; background: #9fd0ff; }
+  #selection .cov0 { color: #e08a6a; }
+  #selection .cov2 { color: #d8cf9a; }
+  #selection .cov3 { color: #9fd0a0; }
   #hint { bottom: 14px; right: 14px; font-size: 11px; line-height: 1.6; color: #cbc1ad; text-align: right; }
   #hint kbd { display: inline-block; min-width: 15px; padding: 1px 4px; margin: 0 1px; font-size: 10px; text-align: center;
               background: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.16); border-radius: 3px; color: #efe6d2; }
@@ -101,7 +104,7 @@ export class Hud {
 
   renderSelection() {
     const selected = this.world.squads.filter((s) => s.selected && s.alive.length);
-    const key = selected.map((s) => s.id).join(',');
+    const key = selected.map((s) => `${s.id}:${s.alive.length}:${Math.round((s.alive[0]?.coverNow ?? 0) * 2)}:${s.alive[0]?.entrenched ? 1 : 0}`).join(',');
     if (key === this.lastSelKey) return;
     this.lastSelKey = key;
     if (!selected.length) {
@@ -112,9 +115,13 @@ export class Hud {
       const men = s.alive.length;
       const total = s.type.men;
       const hp = s.alive.reduce((a, u) => a + u.hp, 0) / Math.max(1, s.alive.reduce((a, u) => a + u.maxHp, 0));
+      const cover = s.alive.reduce((a, u) => a + (u.coverNow ?? 0), 0) / Math.max(1, men);
+      const entrenched = s.alive.some((u) => u.entrenched);
+      const coverTxt = entrenched ? '진지' : cover > 1.4 ? '완전 엄폐' : cover > 0.6 ? '부분 엄폐' : '엄폐 없음';
+      const coverCls = entrenched || cover > 1.4 ? 'cov3' : cover > 0.6 ? 'cov2' : 'cov0';
       return `<div class="card">
         <div class="t">${s.type.name}</div>
-        <div class="s">${men}/${total} · ${s.type.role ?? ''}</div>
+        <div class="s">${men}/${total} · <span class="${coverCls}">${coverTxt}</span></div>
         <div class="bar"><i style="width:${(hp * 100).toFixed(0)}%"></i></div>
       </div>`;
     }).join('');
