@@ -285,7 +285,8 @@ export class Input {
     if (e.code === 'KeyW') this.abilities?.beginTargeting('smoke');
     if (e.code === 'KeyE') this.abilities?.beginTargeting('drone');
     if (e.code === 'Escape') this.abilities?.cancelTargeting();
-    if (e.code === 'KeyD') {
+    // F delegates: D is the camera-pan key (WASD), so it cannot also toggle delegation
+    if (e.code === 'KeyF') {
       const sel = this.world.squads.filter((s) => s.selected);
       const on = sel.some((s) => !s.delegated);
       for (const s of sel) s.delegated = on;
