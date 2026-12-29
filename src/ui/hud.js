@@ -150,7 +150,8 @@ export class Hud {
       <div id="hint" class="panel">
         <kbd>LMB</kbd> select / drag box &nbsp; <kbd>RMB</kbd> move<br>
         <kbd>WASD</kbd> pan &nbsp; <kbd>wheel</kbd> zoom &nbsp; <kbd>Z</kbd><kbd>X</kbd> rotate &nbsp; <kbd>Space</kbd> focus<br>
-        <kbd>D</kbd> 분대 위임 &nbsp; <kbd>G</kbd> 전체 위임 (수동 명령 시 즉시 복귀)
+        <kbd>D</kbd> 분대 위임 &nbsp; <kbd>G</kbd> 전체 위임 (수동 명령 시 즉시 복귀)<br>
+        <kbd>P</kbd> 일시정지 &nbsp; <kbd>R</kbd> 재시작 &nbsp; <kbd>M</kbd> 소리
       </div>
       <div id="tut"><div class="step"></div><div class="txt"></div><div class="bar"><i></i></div>
         <div class="skip">실제 조작으로 자동 진행 · Esc 로 닫기</div></div>
@@ -168,6 +169,7 @@ export class Hud {
           <b>D</b><span>선택 분대 위임 (AI가 알아서 싸우고 점령)</span>
           <b>G</b><span>전체 위임 (생산까지 AI가 지휘)</span>
           <b>M</b><span>소리 끄기</span>
+          <b>P · R</b><span>일시정지 · 재시작</span>
         </div>
         <div class="diff"><button data-diff="easy">쉬움</button><button data-diff="normal" class="on">보통</button><button data-diff="hard">어려움</button></div>
         <button id="startBtn">전투 시작</button>
