@@ -275,6 +275,29 @@ export class UnitView {
     this.ring.renderOrder = 1;
     scene.add(this.ring);
 
+    // ---- squad health bars (billboarded, shown only while damaged) ----
+    const barGeo = new THREE.PlaneGeometry(0.9, 0.14);
+    const barCount = Math.max(world.squads.length, 8);
+    this.hpBg = new THREE.InstancedMesh(
+      barGeo,
+      new THREE.MeshBasicMaterial({ color: 0x100e0b, transparent: true, opacity: 0.5, depthWrite: false }),
+      barCount,
+    );
+    this.hpFill = new THREE.InstancedMesh(
+      barGeo.clone(),
+      new THREE.MeshBasicMaterial({ depthWrite: false }),
+      barCount,
+    );
+    for (const m of [this.hpBg, this.hpFill]) {
+      m.count = 0;
+      m.frustumCulled = false;
+      m.renderOrder = 3;
+      scene.add(m);
+    }
+    this.hpRight = new THREE.Vector3();
+    this.hpColP = new THREE.Color(0x8fc0ff);
+    this.hpColE = new THREE.Color(0xff8a66);
+
     // ---- squad selection band ----
     this.tmpM = new THREE.Matrix4();
     this.tmpQ = new THREE.Quaternion();
@@ -415,5 +438,37 @@ export class UnitView {
     }
     this.ring.count = rc;
     this.ring.instanceMatrix.needsUpdate = true;
+
+    // squad health bars: only damaged squads, billboarded to the camera
+    let bc = 0;
+    this.hpRight.set(1, 0, 0).applyQuaternion(camera.quaternion);
+    for (const s of world.squads) {
+      if (!s.alive.length) continue;
+      let hp = 0, max = 0;
+      for (const u of s.alive) { hp += u.hp; max += u.maxHp; }
+      if (max <= 0) continue;
+      const frac = Math.max(0, Math.min(1, hp / max));
+      if (frac > 0.995) continue;
+      const c = s.center;
+      const y = 2.35;
+      this.tmpQ.copy(camera.quaternion);
+      this.tmpV.set(c.x, y, c.z);
+      this.tmpS.set(1, 1, 1);
+      this.tmpM.compose(this.tmpV, this.tmpQ, this.tmpS);
+      this.hpBg.setMatrixAt(bc, this.tmpM);
+      const w = Math.max(0.02, frac);
+      const off = (1 - frac) * 0.45;
+      this.tmpV.set(c.x - this.hpRight.x * off, y, c.z - this.hpRight.z * off);
+      this.tmpS.set(w, 1, 1);
+      this.tmpM.compose(this.tmpV, this.tmpQ, this.tmpS);
+      this.hpFill.setMatrixAt(bc, this.tmpM);
+      this.hpFill.setColorAt(bc, s.team === 'player' ? this.hpColP : this.hpColE);
+      bc++;
+    }
+    this.hpBg.count = bc;
+    this.hpFill.count = bc;
+    this.hpBg.instanceMatrix.needsUpdate = true;
+    this.hpFill.instanceMatrix.needsUpdate = true;
+    if (this.hpFill.instanceColor) this.hpFill.instanceColor.needsUpdate = true;
   }
 }
