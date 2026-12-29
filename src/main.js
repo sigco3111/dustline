@@ -236,6 +236,33 @@ async function boot() {
     if (k === 'r') location.reload();
   });
 
+  // footsteps: one tick per moving infantry squad, throttled and distance-weighted
+  let stepTimer = 0;
+  const stepNext = new Map();
+  function footstepTick(dt) {
+    stepTimer -= dt;
+    if (stepTimer > 0) return;
+    stepTimer = 0.18;
+    const focusX = rig.target.x;
+    const focusZ = rig.target.y;
+    let played = 0;
+    for (const s of world.squads) {
+      if (played >= 1) break;
+      if (!s.alive.length || s.type.vehicle) continue;
+      const next = stepNext.get(s) || 0;
+      if (performance.now() < next) continue;
+      let moving = 0;
+      for (const u of s.alive) if (u.moving) moving++;
+      if (moving < 2) continue;
+      const d = Math.hypot(s.center.x - focusX, s.center.z - focusZ);
+      if (d > 46) continue;
+      const near = 1 - d / 46;
+      stepNext.set(s, performance.now() + 340 + Math.random() * 260);
+      audio.step(0.25 + near * 0.75);
+      played++;
+    }
+  }
+
   let frameCount = 0;
   // presentation-only per-frame work: end camera pull-back, tank engine rumble
   function presentation(dt) {
@@ -251,6 +278,7 @@ async function boot() {
       }
       audio.setEngine(best > 70 ? 0 : 1 - best / 70);
       audio.ambientTick(dt);
+      footstepTick(dt);
     }
   }
 

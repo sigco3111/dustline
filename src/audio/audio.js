@@ -152,6 +152,14 @@ export class Audio {
     this.tone({ freq: 46 + Math.random() * 18, dur: 0.8, gain: 0.045, type: 'sine', slideTo: 26 });
   }
 
+  // boot on gravel: one quiet, very short filtered thud per call
+  step(near = 1) {
+    if (!this.ctx || this.muted) return;
+    const g = 0.05 * Math.max(0.12, Math.min(1, near));
+    this.burst({ dur: 0.045, freq: 240 + Math.random() * 160, q: 1.6, gain: g, type: 'lowpass', decay: 0.55 });
+    this.steps = (this.steps || 0) + 1;
+  }
+
   click() {
     if (!this.ctx || this.muted) return;
     this.tone({ freq: 880, dur: 0.05, gain: 0.08, type: 'square', slideTo: 660 });
