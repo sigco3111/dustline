@@ -219,6 +219,14 @@ async function boot() {
   const stats = { calls: 0, triangles: 0 };
 
   renderer.info.autoReset = false;
+  let paused = false;
+  window.addEventListener('keydown', (e) => {
+    if (e.repeat) return;
+    const k = e.key.toLowerCase();
+    if (k === 'p' && started) { paused = !paused; hud.setPaused(paused); }
+    if (k === 'r') location.reload();
+  });
+
   let frameCount = 0;
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000);
@@ -228,7 +236,7 @@ async function boot() {
     renderer.info.reset();
 
     input.update(dt);
-    if (started) {
+    if (started && !paused) {
       world.update(dt);
       match.update(dt);
       squadAI.update(dt);

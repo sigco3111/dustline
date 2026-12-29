@@ -102,6 +102,11 @@ const CSS = `
   #touchhint { display: none; position: absolute; bottom: 58px; left: 50%; transform: translateX(-50%);
     padding: 4px 10px; border-radius: 5px; background: rgba(20,18,15,0.72); font-size: 10.5px;
     color: #cbc1ad; letter-spacing: 0.02em; pointer-events: none; }
+  #pause { position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+    flex-direction: column; gap: 6px; background: rgba(12,11,9,0.55); z-index: 7; color: #f0e6d0;
+    font-size: 22px; letter-spacing: 0.18em; }
+  #pause.on { display: flex; }
+  #pause small { font-size: 11px; letter-spacing: 0.1em; color: #bdb29b; }
   #tut { position: absolute; left: 14px; top: 72px; width: 272px; padding: 11px 13px 12px;
     background: linear-gradient(180deg, rgba(30,27,22,0.94), rgba(18,17,14,0.95));
     border: 1px solid rgba(226,200,138,0.5); border-radius: 8px; font-size: 12px; color: #ece3cd; display: none; z-index: 6; }
@@ -150,6 +155,7 @@ export class Hud {
       <div id="tut"><div class="step"></div><div class="txt"></div><div class="bar"><i></i></div>
         <div class="skip">실제 조작으로 자동 진행 · Esc 로 닫기</div></div>
       <div id="touchhint">탭 선택 · 길게 눌러 이동 · 두 손가락 확대/이동</div>
+      <div id="pause">일시정지<small>P 로 계속 · R 로 다시 시작</small></div>
       <div id="toast"></div>
       <div id="intro"><div class="box">
         <h1>더스트라인 <span>DUSTLINE</span></h1>
@@ -201,6 +207,7 @@ export class Hud {
     ];
     this.toastEl = root.querySelector('#toast');
     this.endEl = root.querySelector('#end');
+    this.pauseEl = root.querySelector('#pause');
     this.endShown = false;
     this.endEl.querySelector('button').addEventListener('click', () => location.reload());
     this.introEl = root.querySelector('#intro');
@@ -375,6 +382,10 @@ export class Hud {
     });
   }
 
+  setPaused(on) {
+    this.pauseEl.classList.toggle('on', !!on);
+  }
+
   renderMatch(match) {
     if (!match) return;
     if (match.state !== 'playing' && !this.endShown) {
@@ -391,7 +402,8 @@ export class Hud {
       this.endEl.classList.add('show');
     }
     const s = match.summary();
-    const mm = Math.floor(s.time / 60), ss = Math.floor(s.time % 60);
+    const shownTime = Math.max(0, s.time);
+    const mm = Math.floor(shownTime / 60), ss = Math.floor(shownTime % 60);
     const topKey = `${s.supply}|${Math.round(s.income)}|${s.pop}|${s.score}|${s.enemyScore}|${mm}:${ss}|${s.points.map((p) => p.owner).join('')}`;
     if (topKey !== this.topKey) {
       this.topKey = topKey;
