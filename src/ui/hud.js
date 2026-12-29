@@ -1,4 +1,4 @@
-import { UNIT_TYPES } from '../config.js';
+import { UNIT_TYPES, VICTORY } from '../config.js';
 
 const CSS = `
   #hud { position: fixed; inset: 0; pointer-events: none; font-family: 'Inter', 'Pretendard', system-ui, sans-serif;
@@ -232,6 +232,7 @@ export class Hud {
     this.startBtn.addEventListener('click', () => {
       this.started = true;
       this.introEl.style.display = 'none';
+      this.flashStart();
       this.onStart?.();
     });
     this.tutBtn = root.querySelector('#tutBtn');
@@ -239,6 +240,7 @@ export class Hud {
       this.startTutorial();
       this.started = true;
       this.introEl.style.display = 'none';
+      this.flashStart();
       this.onStart?.();
     });
     window.addEventListener('keydown', (e) => {
@@ -410,7 +412,7 @@ export class Hud {
       this.topEl.innerHTML = `
         <span><span class="lbl">보급</span><b>${s.supply}</b><span class="inc">+${s.income.toFixed(1)}/s</span></span>
         <span><span class="lbl">인구</span><b>${s.pop}</b><span class="inc">/120</span></span>
-        <span class="score"><span class="lbl">점수</span><b>${s.score}</b> : <b>${s.enemyScore}</b></span>
+        <span class="score"><span class="lbl">점수</span><b>${s.score}</b><span class="inc">/${VICTORY.scoreToWin}</span> : <b>${s.enemyScore}</b></span>
         <span class="pts">${s.points.map((p) => `<span class="pt ${p.owner || ''}">${p.id}</span>`).join('')}</span>
         <span class="timer">${mm}:${String(ss).padStart(2, '0')}</span>`;
     }
@@ -458,6 +460,13 @@ export class Hud {
     this.toastEl.textContent = team === 'player' ? `거점 ${point.id} 점령` : `거점 ${point.id} 상실`;
     this.toastEl.style.opacity = '1';
     this.toastTimer = 2.0;
+  }
+
+  flashStart() {
+    if (!this.toastEl) return;
+    this.toastEl.textContent = `거점 A·B·C를 확보해 점수 ${VICTORY.scoreToWin}을 먼저 채우세요`;
+    this.toastEl.style.opacity = '1';
+    this.toastTimer = 3.5;
   }
 
   update(dt, stats = {}) {
