@@ -301,6 +301,19 @@ export class Input {
       this.onDelegationChange?.(on);
       this.onSelectChange?.();
     }
+    if (e.code === 'Tab') {
+      // cycle through player squads one at a time: the fastest way to visit 21 squads
+      e.preventDefault();
+      const squads = this.world.squads.filter((q) => q.team === 'player' && q.alive.length);
+      if (squads.length) {
+        const selectedCount = squads.filter((x) => x.selected).length;
+        const cur = selectedCount === 1 ? squads.findIndex((q) => q.selected) : -1;
+        const step = e.shiftKey ? -1 : 1;
+        const next = cur < 0 ? (step > 0 ? 0 : squads.length - 1) : (cur + step + squads.length) % squads.length;
+        this.selectSquad(squads[next]);
+        this.rig.setTarget(squads[next].center.x, squads[next].center.z);
+      }
+    }
     if (e.code === 'KeyZ') this.rig.rotate(1);
     if (e.code === 'KeyX') this.rig.rotate(-1);
   }

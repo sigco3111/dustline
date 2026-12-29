@@ -166,6 +166,7 @@ export class Hud {
           <b>좌클릭 / 드래그</b><span>분대 선택 · 박스 선택</span>
           <b>우클릭</b><span>이동 (분대 단위)</span>
           <b>WASD · 휠 · Z/X</b><span>카메라 이동 · 줌 · 회전</span>
+          <b>Tab</b><span>다음 분대로 선택 이동 (Shift+Tab 이전)</span>
           <b>F</b><span>선택 분대 위임 (AI가 알아서 싸우고 점령)</span>
           <b>G</b><span>전체 위임 (생산까지 AI가 지휘)</span>
           <b>M</b><span>소리 끄기</span>
