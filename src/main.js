@@ -15,6 +15,7 @@ import { NavGrid } from './sim/nav.js';
 import { SightGrid, Combat } from './sim/combat.js';
 import { Match } from './sim/match.js';
 import { SquadAI } from './sim/delegate.js';
+import { Audio } from './audio/audio.js';
 import { World, spawnRoster } from './sim/world.js';
 import { UnitView } from './units/unitView.js';
 import { Input } from './input/input.js';
@@ -32,7 +33,13 @@ async function boot() {
   const { composer, grade } = createComposer(renderer, scene, rig.camera);
 
   let match = null;
-  const hud = new Hud(null, { showHud: SHOW_HUD, onQueue: (typeId) => match?.queue('player', typeId) });
+  let started = q.get('skipintro') === '1';
+  const hud = new Hud(null, {
+    showHud: SHOW_HUD,
+    onQueue: (typeId) => match?.queue('player', typeId),
+    onStart: () => { started = true; audio.init(); audio.resume(); },
+    skipIntro: q.get('skipintro') === '1',
+  });
   hud.setLoading(0.05, 'loading assets');
 
   // ---- asset loading ----
@@ -42,6 +49,7 @@ async function boot() {
   const loadGLTF = (url) => gltfLoader.loadAsync(url);
 
   const rnd = makeRng(RNG_SEED);
+  const audio = new Audio();
 
   scene.add(createGround(rnd));
   scene.add(createOuterSand());
@@ -108,7 +116,7 @@ async function boot() {
   for (const o of ctx.sightBlockers) sight.addRect(o);
 
   const world = new World({ nav, cover: ctx.cover, hqs: ctx.hqs, buildings: ctx.buildings });
-  world.combat = new Combat({ world, effects, sight, rnd });
+  world.combat = new Combat({ world, effects, sight, rnd, audio });
   const playerSquads = spawnRoster(world, 'player', -34, 0, 5);
   const enemySquads = spawnRoster(world, 'enemy', 34, 0, 5);
 
@@ -118,7 +126,7 @@ async function boot() {
 
   const unitView = new UnitView({ scene, world, swatGltf, tankGltf, rnd });
 
-  match = new Match({ world, effects, rnd, scene });
+  match = new Match({ world, effects, rnd, scene, audio });
   const squadAI = new SquadAI({ world, match, nav, rnd });
   for (const s of world.squads) if (s.team === 'enemy') s.delegated = true;
   match.autoDelegate = (team) => team === 'enemy' || squadAI.global;
@@ -150,6 +158,14 @@ async function boot() {
   }
 
   // ---- resize ----
+  // audio needs a user gesture
+  const unlockAudio = () => { audio.init(); audio.resume(); };
+  window.addEventListener('pointerdown', unlockAudio, { once: false });
+  window.addEventListener('keydown', (e) => {
+    unlockAudio();
+    if (e.code === 'KeyM') { audio.setMuted(!audio.muted); hud.setMuted?.(audio.muted); }
+  });
+
   const onResize = () => {
     const w = window.innerWidth, h = window.innerHeight;
     renderer.setSize(w, h, false);
@@ -175,9 +191,11 @@ async function boot() {
     renderer.info.reset();
 
     input.update(dt);
-    world.update(dt);
-    match.update(dt);
-    squadAI.update(dt);
+    if (started) {
+      world.update(dt);
+      match.update(dt);
+      squadAI.update(dt);
+    }
     unitView.update(dt, rig.camera, rig.target);
     effects.update(dt);
 
@@ -200,7 +218,7 @@ async function boot() {
   window.__game = {
     rig, world, unitView, renderer, scene, camera: rig.camera, input, hud, nav, effects, stats,
     get match() { return match; },
-    squadAI,
+    squadAI, audio,
     squadCount: { player: playerSquads.length, enemy: enemySquads.length },
     moveAll(x, z) {
       for (const s of world.squads.filter((s) => s.team === 'player')) world.issueMove(s, x, z);

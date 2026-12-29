@@ -123,7 +123,8 @@ export class CoverSystem {
 const FIRE_RATE = { rifle: 3.2, mg: 7.0, at: 0.45, mortar: 0.5, tank: 0.6 };
 
 export class Combat {
-  constructor({ world, effects, sight, rnd }) {
+  constructor({ world, effects, sight, rnd, audio }) {
+    this.audio = audio;
     this.world = world;
     this.effects = effects;
     this.sight = sight;
@@ -206,6 +207,8 @@ export class Combat {
     this.shots++;
 
     const muzzleY = u.type.vehicle ? 2.3 : 1.15;
+    const near = Math.max(0, 1 - dist / 60);
+    this.audio?.shot(type.id, near);
     this.effects.muzzle(u.x + Math.sin(u.yaw) * 0.4, muzzleY, u.z + Math.cos(u.yaw) * 0.4, u.type.vehicle ? 1.8 : 0.9);
     this.effects.tracer(
       u.x + Math.sin(u.yaw) * 0.5, muzzleY, u.z + Math.cos(u.yaw) * 0.5,

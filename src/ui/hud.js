@@ -54,6 +54,18 @@ const CSS = `
   #prod .qi { width: 26px; height: 26px; border: 1px solid rgba(226,206,166,0.35); border-radius: 4px;
               font-size: 9px; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; color: #e6d9bd; }
   #prod .qi i { position: absolute; bottom: 0; left: 0; height: 3px; background: #e2c88a; }
+  #intro { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+           background: radial-gradient(ellipse at center, rgba(12,10,8,0.72), rgba(8,7,6,0.92)); pointer-events: auto; }
+  #intro .box { width: 520px; padding: 26px 30px 24px; background: linear-gradient(180deg, rgba(30,27,22,0.96), rgba(18,17,14,0.97));
+                border: 1px solid rgba(226,206,166,0.28); border-radius: 8px; box-shadow: 0 20px 60px rgba(0,0,0,0.55); }
+  #intro h1 { margin: 0 0 2px; font-size: 26px; letter-spacing: 0.16em; color: #f4ead4; font-weight: 600; }
+  #intro h1 span { font-size: 12px; letter-spacing: 0.24em; color: #9d937c; margin-left: 8px; }
+  #intro p { margin: 10px 0 0; font-size: 12.5px; line-height: 1.75; color: #d3c8b2; }
+  #intro .keys { display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; margin-top: 14px; font-size: 11.5px; color: #c2b7a1; }
+  #intro .keys b { color: #efe6d2; font-weight: 600; white-space: nowrap; }
+  #intro button { margin-top: 18px; width: 100%; padding: 11px; font-family: inherit; font-size: 13.5px;
+                  letter-spacing: 0.1em; color: #1b1915; background: #e2c88a; border: none; border-radius: 5px; cursor: pointer; }
+  #intro button:hover { background: #f0d99f; }
   #end { position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
          flex-direction: column; gap: 14px; background: rgba(10,9,7,0.62); pointer-events: auto; }
   #end.show { display: flex; }
@@ -94,6 +106,20 @@ export class Hud {
         <kbd>D</kbd> 분대 위임 &nbsp; <kbd>G</kbd> 전체 위임 (수동 명령 시 즉시 복귀)
       </div>
       <div id="toast"></div>
+      <div id="intro"><div class="box">
+        <h1>더스트라인 <span>DUSTLINE</span></h1>
+        <p>도심 외곽, 8~10분의 소규모 전술전. 분대를 엄폐물에 붙여 화력을 만들고 거점 A·B·C를 밀어붙여
+        <b>점수 600</b>을 먼저 채우거나 <b>적 지휘소</b>를 부수면 승리합니다.</p>
+        <div class="keys">
+          <b>좌클릭 / 드래그</b><span>분대 선택 · 박스 선택</span>
+          <b>우클릭</b><span>이동 (분대 단위)</span>
+          <b>WASD · 휠 · Z/X</b><span>카메라 이동 · 줌 · 회전</span>
+          <b>D</b><span>선택 분대 위임 (AI가 알아서 싸우고 점령)</span>
+          <b>G</b><span>전체 위임 (생산까지 AI가 지휘)</span>
+          <b>M</b><span>소리 끄기</span>
+        </div>
+        <button id="startBtn">전투 시작</button>
+      </div></div>
       <div id="end"><div class="title"></div><div class="sub"></div><button>다시 하기</button></div>
       <div id="selrect"></div>
     `;
@@ -107,10 +133,24 @@ export class Hud {
     this.endEl = root.querySelector('#end');
     this.endShown = false;
     this.endEl.querySelector('button').addEventListener('click', () => location.reload());
+    this.introEl = root.querySelector('#intro');
+    this.startBtn = root.querySelector('#startBtn');
+    this.started = false;
+    if (opts.skipIntro) {
+      this.started = true;
+      this.introEl.style.display = 'none';
+    }
+    this.startBtn.addEventListener('click', () => {
+      this.started = true;
+      this.introEl.style.display = 'none';
+      this.onStart?.();
+    });
     this.toastTimer = 0;
     this.topKey = '';
     this.prodKey = '';
     this.onQueue = opts.onQueue || null;
+    this.onStart = opts.onStart || null;
+    this.mutedFlag = false;
     this.selEl = root.querySelector('#selection');
     this.rectEl = root.querySelector('#selrect');
     this.fpsAvg = 60;
@@ -191,6 +231,10 @@ export class Hud {
     }
   }
 
+  setMuted(m) {
+    this.mutedFlag = m;
+  }
+
   flashDelegation(on) {
     if (!this.toastEl) return;
     this.toastEl.textContent = on ? '위임 — AI가 분대를 지휘합니다 (수동 명령 시 즉시 복귀)' : '위임 해제 — 수동 조작';
@@ -211,7 +255,8 @@ export class Hud {
       units <b>${alive.length}</b> / ${this.world.units.length}<br>
       player <b>${playerUnits.length}</b><br>
       draws <b>${stats.calls ?? '-'}</b><br>
-      tris <b>${stats.triangles ? (stats.triangles / 1000).toFixed(0) + 'k' : '-'}</b>`;
+      tris <b>${stats.triangles ? (stats.triangles / 1000).toFixed(0) + 'k' : '-'}</b>
+      ${this.mutedFlag ? '<br><span style="color:#e08a6a">소리 꺼짐 (M)</span>' : ''}`;
     this.renderSelection();
   }
 

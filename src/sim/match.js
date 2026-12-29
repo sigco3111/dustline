@@ -3,7 +3,8 @@ import { UNIT_TYPES, ECONOMY, VICTORY, CAPTURE_POINTS, TEAMS } from '../config.j
 
 // Supply, population, squad production and capture points (GDD §5.1, §5.2, §5.5)
 export class Match {
-  constructor({ world, effects, rnd, scene }) {
+  constructor({ world, effects, rnd, scene, audio }) {
+    this.audio = audio;
     this.world = world;
     this.effects = effects;
     this.rnd = rnd;
@@ -122,14 +123,6 @@ export class Match {
       this.score[team] += owned * VICTORY.pointScorePerSec * dt;
     }
 
-    // placeholder enemy pressure until the M4 AI lands
-    this.enemyTimer -= dt;
-    if (this.enemyTimer <= 0) {
-      this.enemyTimer = 30;
-      const pick = this.rnd() < 0.55 ? 'rifle' : this.rnd() < 0.6 ? 'mg' : 'at';
-      if (this.canQueue('enemy', pick)) this.queue('enemy', pick);
-    }
-
     // win / lose
     if (this.score.player >= VICTORY.scoreToWin) this.state = 'won';
     if (this.score.enemy >= VICTORY.scoreToWin) this.state = 'lost';
@@ -162,10 +155,12 @@ export class Match {
         p.owner = 'player';
         p.progress = 1;
         this.effects.explosion(p.x, 1.2, p.z, 1.4);
+        this.audio?.capture();
       } else if (p.progress <= -1 && p.owner !== 'enemy') {
         p.owner = 'enemy';
         p.progress = -1;
         this.effects.explosion(p.x, 1.2, p.z, 1.4);
+        this.audio?.capture();
       }
       // marker tint
       const m = this.markers[this.points.indexOf(p)];

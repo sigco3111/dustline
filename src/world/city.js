@@ -139,10 +139,11 @@ export async function buildCity(ctx) {
     pit.position.set(trenchX, -0.86, 0);
     pit.receiveShadow = true;
     scene.add(pit);
-    sandbagWall(ctx, trenchX - 1.25, 0, z1 - z0, false, 7, -0.62);
-    sandbagWall(ctx, trenchX + 0.15, 0, (z1 - z0) * 0.72, false, 3, -0.3);
-    barbedWire(ctx, trenchX - 2.6, -6.5, trenchX - 2.6, -1.6, 4);
-    barbedWire(ctx, trenchX - 2.6, 1.6, trenchX - 2.6, 6.5, 4);
+    // parapet faces east (towards the enemy base) so the west side, where the player starts, is the defended side
+    sandbagWall(ctx, trenchX + 1.25, 0, z1 - z0, false, 7, -0.62);
+    sandbagWall(ctx, trenchX - 0.15, 0, (z1 - z0) * 0.72, false, 3, -0.3);
+    barbedWire(ctx, trenchX + 2.6, -6.5, trenchX + 2.6, -1.6, 4);
+    barbedWire(ctx, trenchX + 2.6, 1.6, trenchX + 2.6, 6.5, 4);
   }
 
   /* ---------------- abandoned vehicles in the street ---------------- */

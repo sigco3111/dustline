@@ -12,7 +12,8 @@ export class SquadAI {
   }
 
   update(dt) {
-    if (this.global) this.manageProduction(dt);
+    this.manageProduction(dt, 'enemy', true);
+    if (this.global) this.manageProduction(dt, 'player', false);
     for (const squad of this.world.squads) {
       if (!squad.delegated) continue;
       if (!this.enabled[squad.team]) continue;
@@ -24,19 +25,22 @@ export class SquadAI {
     }
   }
 
-  // full delegation keeps the army reinforced without the player touching production
-  manageProduction(dt) {
+  // keeps an army reinforced without anyone touching production
+  manageProduction(dt, team, always) {
     const match = this.match;
     if (!match) return;
-    this.prodTimer -= dt;
+    if (!always && !this.global) return;
+    this.prodTimer = (this.prodTimer ?? 0) - dt;
     if (this.prodTimer > 0) return;
-    this.prodTimer = 5;
-    if (match.queues.player.length >= 2) return;
-    const pop = match.pop.player;
+    this.prodTimer = 4 + this.rnd() * 2;
+    if (match.queues[team].length >= 2) return;
+    const pop = match.pop[team];
+    // the AI opponent reinforces more slowly than the player's delegated economy
+    const reserve = team === 'enemy' ? 360 : 210;
     const order = pop > 95 ? ['at', 'rifle'] : pop > 70 ? ['mg', 'rifle', 'at'] : ['rifle', 'rifle', 'mg', 'mortar'];
     for (const typeId of order) {
-      if (match.canQueue('player', typeId) && match.supply.player > 220) {
-        match.queue('player', typeId);
+      if (match.canQueue(team, typeId) && match.supply[team] > reserve) {
+        match.queue(team, typeId);
         return;
       }
     }
