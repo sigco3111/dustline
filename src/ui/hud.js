@@ -35,6 +35,8 @@ const CSS = `
   #top .lbl { color: #a89d88; font-size: 10px; letter-spacing: 0.08em; margin-right: 3px; }
   #top b { color: #f6eeda; font-size: 13px; }
   #top .inc { color: #9fd0a0; font-size: 10px; margin-left: 3px; }
+  #top .mode b { color: #ffd9a0; font-size: 12px; }
+  #top .mode .inc { color: #a89d88; }
   #top .score { color: #e6d9bd; }
   #top .pts { display: flex; gap: 4px; margin-left: 6px; }
   #top .pt { width: 18px; height: 18px; border-radius: 3px; border: 1px solid rgba(226,206,166,0.3);
@@ -427,7 +429,8 @@ export class Hud {
         <span><span class="lbl">인구</span><b>${s.pop}</b><span class="inc">/120</span></span>
         <span class="score"><span class="lbl">점수</span><b>${s.score}</b><span class="inc">/${VICTORY.scoreToWin}</span> : <b>${s.enemyScore}</b></span>
         <span class="pts">${s.points.map((p) => `<span class="pt ${p.owner || ''}">${p.id}</span>`).join('')}</span>
-        <span class="timer">${mm}:${String(ss).padStart(2, '0')}</span>`;
+        <span class="timer">${mm}:${String(ss).padStart(2, '0')}</span>
+        <span class="mode"><span class="lbl">난이도</span><b>${this.diffLabel()}</b><span class="inc">${this.usedDelegation(match) ? '위임' : '직접'}</span></span>`;
     }
     const prodKey = `${Math.floor(s.supply)}|${s.pop}|${s.queue.map((q) => q.typeId + Math.round(q.left)).join(',')}`;
     if (prodKey !== this.prodKey) {
