@@ -65,11 +65,11 @@ export class Effects {
   muzzle(x, y, z, s = 1) {
     this.addDynamic({
       x, y, z, size: 0.55 * s, alpha: 0.95, color: 0xffe6b8, life: 0.07, maxLife: 0.07,
-      additive: true, flicker: true, rot: Math.random() * 6.28, rise: 0,
+      additive: true, flicker: true, rot: this.rnd() * 6.28, rise: 0,
     });
     this.addDynamic({
       x, y, z, size: 0.3 * s, alpha: 0.6, color: 0xfff6dc, life: 0.05, maxLife: 0.05,
-      additive: true, rot: Math.random() * 6.28, rise: 0,
+      additive: true, rot: this.rnd() * 6.28, rise: 0,
     });
   }
 

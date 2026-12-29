@@ -19,8 +19,9 @@ export class Unit {
     this.pathIdx = 0;
     this.dest = { x, z };
     this.moving = false;
-    this.animT = Math.random() * 10;
-    this.animPhase = Math.random() * 6.28;
+    // derived from the spawn position, not Math.random: the sim must replay identically for a fixed seed
+    this.animT = Math.abs(x * 0.37 + z * 0.11) % 10;
+    this.animPhase = Math.abs(x * 0.71 + z * 0.29) % 6.28;
     this.speed = type.speed;
     this.coverLevel = 0;
     this.selected = false;

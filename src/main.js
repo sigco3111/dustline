@@ -356,6 +356,8 @@ async function boot() {
     rig, world, unitView, renderer, scene, camera: rig.camera, input, hud, nav, effects, stats,
     get match() { return match; },
     squadAI, audio, abilities, rnd, presentation, commanderAI,
+    // test hook: a fixed start for the commander's ability timer, so a seeded run replays identically
+    resetCommander() { cmdTimer = 10; },
     squadCount: { player: playerSquads.length, enemy: enemySquads.length },
     moveAll(x, z) {
       for (const s of world.squads.filter((s) => s.team === 'player')) world.issueMove(s, x, z);
