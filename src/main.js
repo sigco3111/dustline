@@ -40,15 +40,26 @@ async function boot() {
   let started = q.get('skipintro') === '1' && !FROZEN;
   const hud = new Hud(null, {
     showHud: SHOW_HUD,
-    onQueue: (typeId) => match?.queue('player', typeId),
+    onQueue: (typeId) => { match?.queue('player', typeId); hud.tutorialEvent('produce'); },
     onStart: () => { started = true; audio.init(); audio.resume(); },
-    onAbility: (id) => abilities?.beginTargeting(id),
+    onAbility: (id) => {
+      abilities?.beginTargeting(id);
+      if (id === 'strike') {
+        const _confirm = abilities.confirm.bind(abilities);
+        abilities.confirm = (x, z) => {
+          const r = _confirm(x, z);
+          if (r !== false) hud.tutorialEvent('ability');
+          return r;
+        };
+      }
+    },
     onMinimapClick: (x, z) => { rig.setTarget(x, z); },
     skipIntro: q.get('skipintro') === '1',
     difficulty: startDiff.id,
     onDifficulty: (id) => { if (DIFFICULTY[id]) squadAI.difficulty = DIFFICULTY[id]; },
   });
   hud.setLoading(0.05, 'loading assets');
+  if (q.get('tutorial') === '1') hud.startTutorial();
 
   // ---- asset loading ----
   const manager = new THREE.LoadingManager();
@@ -136,6 +147,21 @@ async function boot() {
   const unitView = new UnitView({ scene, world, swatGltf, tankGltf, rnd });
 
   match = new Match({ world, effects, rnd, scene, audio });
+  {
+    const _matchUpdate = match.update.bind(match);
+    match.update = (dt) => {
+      _matchUpdate(dt);
+      if (hud.tutStep() === 'capture') {
+        const p = match.points.find((p) => p.id === 'A');
+        if (p && (p.owner === 'player' || p.progress > 0.02)) hud.tutorialEvent('capture');
+      }
+    };
+    const _issueMove = world.issueMove.bind(world);
+    world.issueMove = (s, x, z) => {
+      if (s && s.team === 'player') hud.tutorialEvent('move');
+      return _issueMove(s, x, z);
+    };
+  }
   const squadAI = new SquadAI({ world, match, nav, rnd });
   squadAI.difficulty = startDiff;
   for (const s of world.squads) if (s.team === 'enemy') s.delegated = true;
@@ -149,7 +175,7 @@ async function boot() {
     rig,
     world,
     hud,
-    onSelectChange: () => hud.renderSelection(),
+    onSelectChange: () => { hud.renderSelection(); hud.tutorialEvent('select'); },
     onDelegationChange: (on) => hud.flashDelegation?.(on),
     onGlobalDelegation: (on) => { squadAI.global = on; },
     abilities,

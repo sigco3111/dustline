@@ -87,6 +87,15 @@ const CSS = `
   #end button { margin-top: 6px; padding: 9px 20px; font-family: inherit; font-size: 13px; color: #1b1915;
                 background: #e2c88a; border: none; border-radius: 5px; cursor: pointer; }
   #end button:hover { background: #f0d99f; }
+  #tut { position: absolute; left: 14px; top: 72px; width: 272px; padding: 11px 13px 12px;
+    background: linear-gradient(180deg, rgba(30,27,22,0.94), rgba(18,17,14,0.95));
+    border: 1px solid rgba(226,200,138,0.5); border-radius: 8px; font-size: 12px; color: #ece3cd; display: none; z-index: 6; }
+  #tut.on { display: block; }
+  #tut .step { font-size: 10px; letter-spacing: 0.16em; color: #e2c88a; margin-bottom: 5px; }
+  #tut .txt { line-height: 1.6; }
+  #tut .bar { margin-top: 8px; height: 3px; background: rgba(255,255,255,0.12); border-radius: 2px; overflow: hidden; }
+  #tut .bar i { display: block; height: 100%; width: 0; background: #e2c88a; transition: width 0.25s; }
+  #tut .skip { margin-top: 7px; font-size: 10px; color: #9d937c; }
   #minimap { position: absolute; right: 14px; bottom: 108px; width: 168px; height: 168px;
              border: 1px solid rgba(226,206,166,0.3); border-radius: 4px; background: rgba(20,18,15,0.8);
              pointer-events: auto; cursor: crosshair; }
@@ -123,6 +132,8 @@ export class Hud {
         <kbd>WASD</kbd> pan &nbsp; <kbd>wheel</kbd> zoom &nbsp; <kbd>Z</kbd><kbd>X</kbd> rotate &nbsp; <kbd>Space</kbd> focus<br>
         <kbd>D</kbd> 분대 위임 &nbsp; <kbd>G</kbd> 전체 위임 (수동 명령 시 즉시 복귀)
       </div>
+      <div id="tut"><div class="step"></div><div class="txt"></div><div class="bar"><i></i></div>
+        <div class="skip">실제 조작으로 자동 진행 · Esc 로 닫기</div></div>
       <div id="toast"></div>
       <div id="intro"><div class="box">
         <h1>더스트라인 <span>DUSTLINE</span></h1>
@@ -138,6 +149,7 @@ export class Hud {
         </div>
         <div class="diff"><button data-diff="easy">쉬움</button><button data-diff="normal" class="on">보통</button><button data-diff="hard">어려움</button></div>
         <button id="startBtn">전투 시작</button>
+        <button id="tutBtn">튜토리얼부터</button>
       </div></div>
       <div id="end"><div class="title"></div><div class="sub"></div><button>다시 하기</button></div>
       <div id="selrect"></div>
@@ -161,6 +173,16 @@ export class Hud {
     });
     this.abilKey = '';
     this.onAbility = opts.onAbility || null;
+    this.tutEl = root.querySelector('#tut');
+    this.tutIndex = 0;
+    this.tutActive = false;
+    this.tutSteps = [
+      { id: 'select', text: '좌클릭 또는 드래그로 아군 분대를 선택하세요.' },
+      { id: 'move', text: '우클릭으로 이동 명령. 분대는 진형을 유지한 채 이동합니다.' },
+      { id: 'capture', text: '거점 A로 이동해 점령하세요. 파란 링이 점령 진행도입니다.' },
+      { id: 'produce', text: '하단 소총분대 버튼으로 증원을 생산하세요.' },
+      { id: 'ability', text: 'Q 로 박격포 지원을 지도에 찍어 사용하세요.' },
+    ];
     this.toastEl = root.querySelector('#toast');
     this.endEl = root.querySelector('#end');
     this.endShown = false;
@@ -188,6 +210,16 @@ export class Hud {
       this.started = true;
       this.introEl.style.display = 'none';
       this.onStart?.();
+    });
+    this.tutBtn = root.querySelector('#tutBtn');
+    this.tutBtn?.addEventListener('click', () => {
+      this.startTutorial();
+      this.started = true;
+      this.introEl.style.display = 'none';
+      this.onStart?.();
+    });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && this.tutActive) { this.tutActive = false; this.tutEl.classList.remove('on'); }
     });
     this.toastTimer = 0;
     this.topKey = '';
@@ -404,6 +436,39 @@ export class Hud {
       tris <b>${stats.triangles ? (stats.triangles / 1000).toFixed(0) + 'k' : '-'}</b>
       ${this.mutedFlag ? '<br><span style="color:#e08a6a">소리 꺼짐 (M)</span>' : ''}`;
     this.renderSelection();
+  }
+
+  startTutorial() {
+    this.tutIndex = 0;
+    this.tutActive = true;
+    this.tutEl.classList.add('on');
+    this.renderTutorial();
+  }
+
+  tutStep() {
+    return this.tutActive ? (this.tutSteps[this.tutIndex]?.id ?? null) : null;
+  }
+
+  tutorialEvent(id) {
+    if (!this.tutActive) return;
+    const cur = this.tutSteps[this.tutIndex];
+    if (!cur || cur.id !== id) return;
+    this.tutIndex++;
+    if (this.tutIndex >= this.tutSteps.length) {
+      this.tutActive = false;
+      this.tutEl.classList.remove('on');
+      this.toastEl.textContent = '튜토리얼 완료 — 이제 자유롭게 지휘하세요';
+      return;
+    }
+    this.renderTutorial();
+  }
+
+  renderTutorial() {
+    const cur = this.tutSteps[this.tutIndex];
+    if (!cur) return;
+    this.tutEl.querySelector('.step').textContent = `튜토리얼 ${this.tutIndex + 1} / ${this.tutSteps.length}`;
+    this.tutEl.querySelector('.txt').textContent = cur.text;
+    this.tutEl.querySelector('.bar i').style.width = `${(this.tutIndex / this.tutSteps.length) * 100}%`;
   }
 
   renderSelection() {
