@@ -129,8 +129,10 @@ export class SquadAI {
         this.world.issueMove(squad, objective.x + this.rnd.range(-2.5, 2.5), objective.z + this.rnd.range(-2.5, 2.5));
         return;
       }
-      // holding the point: settle, let entrenchment build, shoot
-      if (d <= type.range * 0.95 && stationary) return;
+      // holding the point: settle and shoot only from cover (or once entrenched)
+      const lead = squad.alive[0];
+      const sheltered = !!lead && ((lead.coverNow ?? 0) > 0 || lead.entrenched);
+      if (d <= type.range * 0.95 && stationary && sheltered) return;
       this.moveToCover(squad, enemy, center);
       return;
     }
