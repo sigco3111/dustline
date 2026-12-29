@@ -56,7 +56,11 @@ async function boot() {
     onMinimapClick: (x, z) => { rig.setTarget(x, z); },
     skipIntro: q.get('skipintro') === '1',
     difficulty: startDiff.id,
-    onDifficulty: (id) => { if (DIFFICULTY[id]) squadAI.difficulty = DIFFICULTY[id]; },
+    onDifficulty: (id) => {
+      if (!DIFFICULTY[id]) return;
+      squadAI.difficulty = DIFFICULTY[id];
+      if (match) match.incomeMult.enemy = DIFFICULTY[id].incomeMult ?? 1;
+    },
   });
   hud.setLoading(0.05, 'loading assets');
   if (q.get('tutorial') === '1') hud.startTutorial();
@@ -165,6 +169,7 @@ async function boot() {
   }
   const squadAI = new SquadAI({ world, match, nav, rnd });
   squadAI.difficulty = startDiff;
+  match.incomeMult.enemy = startDiff.incomeMult ?? 1;
   for (const s of world.squads) if (s.team === 'enemy') s.delegated = true;
   match.autoDelegate = (team) => team === 'enemy' || squadAI.global;
 

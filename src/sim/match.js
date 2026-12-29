@@ -11,6 +11,7 @@ export class Match {
     this.scene = scene;
 
     this.supply = { player: 300, enemy: 150 };
+    this.incomeMult = { player: 1, enemy: 1 };
     this.pop = { player: 0, enemy: 0 };
     this.score = { player: 0, enemy: 0 };
     this.time = 0;
@@ -68,7 +69,8 @@ export class Match {
   income(team) {
     let owned = 0;
     for (const p of this.points) if (p.owner === team) owned++;
-    return ECONOMY.supplyBase + owned * ECONOMY.supplyPerPoint;
+    const mult = this.incomeMult?.[team] ?? 1;
+    return (ECONOMY.supplyBase + owned * ECONOMY.supplyPerPoint) * mult;
   }
 
   canQueue(team, typeId) {
