@@ -303,6 +303,8 @@ async function boot() {
     hud.renderMinimap(world, match, rig, dt);
 
     window.__ready = true;
+    // gameplay randomness starts from a fixed point so a load is reproducible
+    rnd.reseed(RNG_SEED);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
