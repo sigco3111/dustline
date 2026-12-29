@@ -161,7 +161,7 @@ export class Hud {
       <div id="intro"><div class="box">
         <h1>더스트라인 <span>DUSTLINE</span></h1>
         <p>도심 외곽, 8~10분의 소규모 전술전. 분대를 엄폐물에 붙여 화력을 만들고 거점 A·B·C를 밀어붙여
-        <b>점수 600</b>을 먼저 채우거나 <b>적 지휘소</b>를 부수면 승리합니다.</p>
+        <b>점수 ${VICTORY.scoreToWin}</b>을 먼저 채우거나 <b>적 지휘소</b>를 부수면 승리합니다.</p>
         <div class="keys">
           <b>좌클릭 / 드래그</b><span>분대 선택 · 박스 선택</span>
           <b>우클릭</b><span>이동 (분대 단위)</span>
@@ -390,6 +390,15 @@ export class Hud {
     this.pauseEl.classList.toggle('on', !!on);
   }
 
+  diffLabel() {
+    const on = this.root?.querySelector('.diff button.on');
+    return on ? on.textContent.trim() : '보통';
+  }
+
+  usedDelegation(match) {
+    return (match?.world?.squads ?? []).some((s) => s.team === 'player' && s.delegated);
+  }
+
   renderMatch(match) {
     if (!match) return;
     if (match.state !== 'playing' && !this.endShown) {
@@ -402,7 +411,8 @@ export class Hud {
       this.endEl.querySelector('.title').textContent = win ? '승리' : match.state === 'draw' ? '무승부' : '패배';
       this.endEl.querySelector('.sub').innerHTML =
         `점수 ${Math.floor(match.score.player)} : ${Math.floor(match.score.enemy)} · ${mm2}분 ${ss2}초<br>` +
-        `격파 ${k.player ?? 0} · 손실 ${k.enemy ?? 0} · 거점 ${owned.length ? owned.join(' · ') : '없음'}`;
+        `격파 ${k.player ?? 0} · 손실 ${k.enemy ?? 0} · 거점 ${owned.length ? owned.join(' · ') : '없음'}<br>` +
+        `<span class="meta">${this.diffLabel()} · ${this.usedDelegation(match) ? '위임 지휘' : '직접 지휘'}</span>`;
       this.endEl.classList.add('show');
     }
     const s = match.summary();
