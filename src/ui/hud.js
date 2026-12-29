@@ -87,6 +87,9 @@ const CSS = `
   #end button { margin-top: 6px; padding: 9px 20px; font-family: inherit; font-size: 13px; color: #1b1915;
                 background: #e2c88a; border: none; border-radius: 5px; cursor: pointer; }
   #end button:hover { background: #f0d99f; }
+  #minimap { position: absolute; right: 14px; bottom: 108px; width: 168px; height: 168px;
+             border: 1px solid rgba(226,206,166,0.3); border-radius: 4px; background: rgba(20,18,15,0.8);
+             pointer-events: auto; cursor: crosshair; }
   #selrect { position: fixed; border: 1px solid rgba(159,208,255,0.9); background: rgba(159,208,255,0.12);
              pointer-events: none; display: none; }
   #loading { position: fixed; inset: 0; background: #14120f; display: flex; align-items: center; justify-content: center;
@@ -111,6 +114,7 @@ export class Hud {
         <small class="credit">3D 건물·차량 Polyfork (CC BY 4.0) · 병사 Quaternius (CC0) · 전차 32kda (CC0)</small></div>
       <div id="stats" class="panel"></div>
       <div id="top" class="panel"></div>
+      <canvas id="minimap" width="336" height="336"></canvas>
       <div id="abilities"></div>
       <div id="prod" class="panel"></div>
       <div id="selection"></div>
@@ -145,6 +149,16 @@ export class Hud {
     this.topEl = root.querySelector('#top');
     this.prodEl = root.querySelector('#prod');
     this.abilEl = root.querySelector('#abilities');
+    this.minimap = root.querySelector('#minimap');
+    this.mmCtx = this.minimap.getContext('2d');
+    this.mmTimer = 0;
+    this.mmOnClick = opts.onMinimapClick || null;
+    this.minimap.addEventListener('pointerdown', (e) => {
+      const r = this.minimap.getBoundingClientRect();
+      const nx = (e.clientX - r.left) / r.width;
+      const ny = (e.clientY - r.top) / r.height;
+      this.mmOnClick?.(nx * 100 - 50, ny * 100 - 50);
+    });
     this.abilKey = '';
     this.onAbility = opts.onAbility || null;
     this.toastEl = root.querySelector('#toast');
@@ -209,6 +223,81 @@ export class Hud {
     this.rectEl.style.top = `${rect.y0}px`;
     this.rectEl.style.width = `${rect.x1 - rect.x0}px`;
     this.rectEl.style.height = `${rect.y1 - rect.y0}px`;
+  }
+
+  // top-down minimap: buildings, capture points, units, camera footprint
+  renderMinimap(world, match, rig, dt) {
+    this.mmTimer -= dt;
+    if (this.mmTimer > 0) return;
+    this.mmTimer = 0.1;
+    const g = this.mmCtx;
+    const S = this.minimap.width;
+    const toX = (x) => ((x + 50) / 100) * S;
+    const toY = (z) => ((z + 50) / 100) * S;
+    g.clearRect(0, 0, S, S);
+    g.fillStyle = '#6a5f4b';
+    g.fillRect(0, 0, S, S);
+    // roads
+    g.fillStyle = '#4a463d';
+    g.fillRect(0, toY(-5.5), S, (11 / 100) * S);
+    g.fillRect(toX(-6.5), 0, (8.5 / 100) * S, S);
+    // buildings
+    g.fillStyle = 'rgba(38,33,27,0.85)';
+    for (const b of world.buildings) {
+      g.save();
+      g.translate(toX(b.x), toY(b.z));
+      g.rotate(-b.rot);
+      g.fillRect(-(b.hx / 100) * S, -(b.hz / 100) * S, (b.hx / 50) * S, (b.hz / 50) * S);
+      g.restore();
+    }
+    // capture points
+    if (match) {
+      for (const p of match.points) {
+        const r = (p.radius / 100) * S;
+        g.beginPath();
+        g.arc(toX(p.x), toY(p.z), r, 0, Math.PI * 2);
+        g.fillStyle = p.owner === 'player' ? 'rgba(111,168,255,0.35)' : p.owner === 'enemy' ? 'rgba(255,122,90,0.35)' : 'rgba(205,191,156,0.25)';
+        g.fill();
+        g.strokeStyle = p.contested ? '#ffd08a' : 'rgba(240,232,212,0.5)';
+        g.lineWidth = 2;
+        g.stroke();
+        // capture progress arc
+        const pr = Math.abs(p.progress);
+        if (pr > 0.02) {
+          g.beginPath();
+          g.arc(toX(p.x), toY(p.z), r + 4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pr);
+          g.strokeStyle = p.progress > 0 ? '#6fa8ff' : '#ff7a5a';
+          g.lineWidth = 3;
+          g.stroke();
+        }
+        g.fillStyle = '#f0e8d4';
+        g.font = 'bold 18px sans-serif';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillText(p.id, toX(p.x), toY(p.z));
+      }
+    }
+    // units
+    for (const u of world.units) {
+      if (!u.alive) continue;
+      g.fillStyle = u.team === 'player' ? '#9fd0ff' : '#ff8a6a';
+      const s = u.type.vehicle ? 5 : 3;
+      g.fillRect(toX(u.x) - s / 2, toY(u.z) - s / 2, s, s);
+    }
+    // camera footprint
+    if (rig) {
+      const h = rig.viewHeight / 2, w = h * rig.aspect;
+      const pts = [
+        [rig.target.x - w, rig.target.y - h], [rig.target.x + w, rig.target.y - h],
+        [rig.target.x + w, rig.target.y + h], [rig.target.x - w, rig.target.y + h],
+      ];
+      g.strokeStyle = 'rgba(255,255,255,0.55)';
+      g.lineWidth = 2;
+      g.beginPath();
+      pts.forEach(([x, z], i) => (i ? g.lineTo(toX(x), toY(z)) : g.moveTo(toX(x), toY(z))));
+      g.closePath();
+      g.stroke();
+    }
   }
 
   renderAbilities(abilities) {

@@ -43,6 +43,7 @@ async function boot() {
     onQueue: (typeId) => match?.queue('player', typeId),
     onStart: () => { started = true; audio.init(); audio.resume(); },
     onAbility: (id) => abilities?.beginTargeting(id),
+    onMinimapClick: (x, z) => { rig.setTarget(x, z); },
     skipIntro: q.get('skipintro') === '1',
     difficulty: startDiff.id,
     onDifficulty: (id) => { if (DIFFICULTY[id]) squadAI.difficulty = DIFFICULTY[id]; },
@@ -219,6 +220,7 @@ async function boot() {
     hud.update(dt, stats);
     hud.renderMatch(match);
     hud.renderAbilities(abilities);
+    hud.renderMinimap(world, match, rig, dt);
 
     window.__ready = true;
     requestAnimationFrame(frame);
