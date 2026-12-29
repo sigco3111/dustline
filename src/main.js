@@ -35,7 +35,9 @@ async function boot() {
 
   let match = null;
   const startDiff = DIFFICULTY[q.get('diff')] || DIFFICULTY.normal;
-  let started = q.get('skipintro') === '1';
+  // freeze=1 keeps the frame loop from stepping the sim, so test harnesses control every tick
+  const FROZEN = q.get('freeze') === '1';
+  let started = q.get('skipintro') === '1' && !FROZEN;
   const hud = new Hud(null, {
     showHud: SHOW_HUD,
     onQueue: (typeId) => match?.queue('player', typeId),
