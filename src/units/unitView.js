@@ -339,7 +339,8 @@ export class UnitView {
         slot.obj.position.set(unit.x, 0, unit.z);
         slot.obj.rotation.y = unit.yaw + Math.PI; // model faces -z
         const moving = (unit.speedNow ?? 0) > 0.35;
-        const wanted = unit.firing ? 'Idle_Gun_Shoot' : moving ? 'Run_Shoot' : 'Idle_Gun_Pointing';
+        // while walking the run cycle wins; the fire clip is for a settled unit
+        const wanted = moving ? 'Run_Shoot' : unit.firing ? 'Idle_Gun_Shoot' : 'Idle_Gun_Pointing';
         if (slot.current !== wanted) {
           const prev = slot.actions[slot.current];
           const next = slot.actions[wanted];

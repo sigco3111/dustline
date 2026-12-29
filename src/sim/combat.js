@@ -123,7 +123,8 @@ export class CoverSystem {
 const FIRE_RATE = { rifle: 3.2, mg: 7.0, at: 0.45, mortar: 0.5, tank: 0.6 };
 
 export class Combat {
-  constructor({ world, effects, sight, rnd, audio }) {
+  constructor({ world, effects, sight, rnd, audio, abilities }) {
+    this.abilities = abilities;
     this.audio = audio;
     this.world = world;
     this.effects = effects;
@@ -154,7 +155,8 @@ export class Combat {
       const maxRange = type.range;
       const minRange = type.minRange ?? 0;
       const inRange = dist <= maxRange && dist >= minRange;
-      const los = inRange ? this.sight.visible(u.x, u.z, t.x, t.z) : false;
+      let los = inRange ? this.sight.visible(u.x, u.z, t.x, t.z) : false;
+      if (los && this.abilities?.smokeAt(t.x, t.z) && !this.abilities.droneAt(t.x, t.z)) los = false;
       if (!inRange || !los) {
         u.firing = false;
         u.setup = 0;
@@ -162,15 +164,19 @@ export class Combat {
         continue;
       }
 
-      // setup time (MG, AT, mortar must settle before firing)
+      // MG / AT / mortar must settle before firing; rifle squads and tanks fire on the move
       const moving = (u.speedNow ?? 0) > 0.4;
-      if (moving) { u.setup = 0; u.firing = false; continue; }
+      if (moving) {
+        u.setup = 0;
+        if ((type.setup ?? 0) > 0) { u.firing = false; continue; }
+      }
       u.setup = (u.setup ?? 0) + dt;
       u.coverNow = Math.min(2, this.cover.evaluate(u, t) + (u.entrenched ? 1 : 0));
       if (u.setup < (type.setup ?? 0)) { u.firing = false; continue; }
 
       u.firing = true;
-      u.yaw = Math.atan2(dx, dz);
+      // aim with the body only when standing; while moving the unit keeps facing its path
+      if (!moving) u.yaw = Math.atan2(dx, dz);
       if (u.cooldown > 0) continue;
       u.cooldown = 1 / (FIRE_RATE[type.id] ?? 1);
       this.fire(u, t, dist);
@@ -203,7 +209,8 @@ export class Combat {
     // band modifier: closer is more accurate
     const rel = dist / type.range;
     const band = rel < 0.4 ? 1.15 : rel < 0.75 ? 1.0 : 0.8;
-    const hitChance = Math.min(0.95, (type.accuracy ?? 0.5) * band);
+    let hitChance = Math.min(0.95, (type.accuracy ?? 0.5) * band);
+    if (this.abilities?.droneAt(t.x, t.z)) hitChance = Math.min(0.95, hitChance * 1.18);
     this.shots++;
 
     const muzzleY = u.type.vehicle ? 2.3 : 1.15;

@@ -42,6 +42,14 @@ const CSS = `
   #top .pt.player { background: #6fa8ff; }
   #top .pt.enemy { background: #ff7a5a; }
   #top .timer { color: #cbc1ad; font-variant-numeric: tabular-nums; }
+  #abilities { position: absolute; bottom: 92px; left: 14px; display: flex; gap: 6px; pointer-events: auto; }
+  #abilities button { background: linear-gradient(180deg, rgba(40,36,30,0.94), rgba(22,20,17,0.94));
+                      border: 1px solid rgba(226,206,166,0.3); border-radius: 5px; color: #efe6d2;
+                      font-family: inherit; font-size: 11px; padding: 6px 10px; cursor: pointer; min-width: 96px; text-align: left; }
+  #abilities button .k { display: inline-block; margin-right: 5px; padding: 0 4px; border-radius: 3px;
+                         background: rgba(255,255,255,0.1); font-size: 10px; color: #e8dcc2; }
+  #abilities button.cool { opacity: 0.45; cursor: default; }
+  #abilities button .cd { color: #d8c88f; font-size: 10px; }
   #prod { bottom: 14px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; pointer-events: auto; }
   #prod button { background: linear-gradient(180deg, rgba(44,40,33,0.95), rgba(26,24,20,0.95));
                  border: 1px solid rgba(226,206,166,0.3); border-radius: 5px; color: #efe6d2;
@@ -103,6 +111,7 @@ export class Hud {
         <small class="credit">3D 건물·차량 Polyfork (CC BY 4.0) · 병사 Quaternius (CC0) · 전차 32kda (CC0)</small></div>
       <div id="stats" class="panel"></div>
       <div id="top" class="panel"></div>
+      <div id="abilities"></div>
       <div id="prod" class="panel"></div>
       <div id="selection"></div>
       <div id="hint" class="panel">
@@ -135,6 +144,9 @@ export class Hud {
     this.statsEl = root.querySelector('#stats');
     this.topEl = root.querySelector('#top');
     this.prodEl = root.querySelector('#prod');
+    this.abilEl = root.querySelector('#abilities');
+    this.abilKey = '';
+    this.onAbility = opts.onAbility || null;
     this.toastEl = root.querySelector('#toast');
     this.endEl = root.querySelector('#end');
     this.endShown = false;
@@ -197,6 +209,33 @@ export class Hud {
     this.rectEl.style.top = `${rect.y0}px`;
     this.rectEl.style.width = `${rect.x1 - rect.x0}px`;
     this.rectEl.style.height = `${rect.y1 - rect.y0}px`;
+  }
+
+  renderAbilities(abilities) {
+    if (!abilities) return;
+    const list = abilities.summary();
+    const key = list.map((a) => `${a.id}${a.cd}`).join(',');
+    if (key === this.abilKey) return;
+    this.abilKey = key;
+    if (!this.abilBuilt) {
+      this.abilEl.innerHTML = list.map((a) => `<button data-id="${a.id}"><span class="k">${a.key}</span>${a.name}<br><span class="cd"></span></button>`).join('');
+      this.abilEl.querySelectorAll('button').forEach((b) => {
+        b.addEventListener('click', () => this.onAbility?.(b.dataset.id));
+      });
+      this.abilBuilt = true;
+    }
+    this.abilEl.querySelectorAll('button').forEach((b) => {
+      const a = list.find((x) => x.id === b.dataset.id);
+      if (!a) return;
+      const cdEl = b.querySelector('.cd');
+      if (a.cd > 0) {
+        b.classList.add('cool');
+        cdEl.textContent = `${a.cd}초`;
+      } else {
+        b.classList.remove('cool');
+        cdEl.textContent = '준비';
+      }
+    });
   }
 
   renderMatch(match) {

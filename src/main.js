@@ -15,6 +15,7 @@ import { NavGrid } from './sim/nav.js';
 import { SightGrid, Combat } from './sim/combat.js';
 import { Match } from './sim/match.js';
 import { SquadAI } from './sim/delegate.js';
+import { Abilities } from './sim/abilities.js';
 import { Audio } from './audio/audio.js';
 import { World, spawnRoster } from './sim/world.js';
 import { UnitView } from './units/unitView.js';
@@ -39,6 +40,7 @@ async function boot() {
     showHud: SHOW_HUD,
     onQueue: (typeId) => match?.queue('player', typeId),
     onStart: () => { started = true; audio.init(); audio.resume(); },
+    onAbility: (id) => abilities?.beginTargeting(id),
     skipIntro: q.get('skipintro') === '1',
     difficulty: startDiff.id,
     onDifficulty: (id) => { if (DIFFICULTY[id]) squadAI.difficulty = DIFFICULTY[id]; },
@@ -119,7 +121,8 @@ async function boot() {
   for (const o of ctx.sightBlockers) sight.addRect(o);
 
   const world = new World({ nav, cover: ctx.cover, hqs: ctx.hqs, buildings: ctx.buildings });
-  world.combat = new Combat({ world, effects, sight, rnd, audio });
+  const abilities = new Abilities({ world, effects, audio, scene, rnd });
+  world.combat = new Combat({ world, effects, sight, rnd, audio, abilities });
   const playerSquads = spawnRoster(world, 'player', -34, 0, 5);
   const enemySquads = spawnRoster(world, 'enemy', 34, 0, 5);
 
@@ -146,6 +149,7 @@ async function boot() {
     onSelectChange: () => hud.renderSelection(),
     onDelegationChange: (on) => hud.flashDelegation?.(on),
     onGlobalDelegation: (on) => { squadAI.global = on; },
+    abilities,
   });
 
   // ---- camera start ----
@@ -199,6 +203,7 @@ async function boot() {
       world.update(dt);
       match.update(dt);
       squadAI.update(dt);
+      abilities.update(dt);
     }
     unitView.update(dt, rig.camera, rig.target);
     effects.update(dt);
@@ -211,6 +216,7 @@ async function boot() {
     hud.drawSelectionRect(input.selectionRect);
     hud.update(dt, stats);
     hud.renderMatch(match);
+    hud.renderAbilities(abilities);
 
     window.__ready = true;
     requestAnimationFrame(frame);
@@ -222,7 +228,7 @@ async function boot() {
   window.__game = {
     rig, world, unitView, renderer, scene, camera: rig.camera, input, hud, nav, effects, stats,
     get match() { return match; },
-    squadAI, audio,
+    squadAI, audio, abilities,
     squadCount: { player: playerSquads.length, enemy: enemySquads.length },
     moveAll(x, z) {
       for (const s of world.squads.filter((s) => s.team === 'player')) world.issueMove(s, x, z);

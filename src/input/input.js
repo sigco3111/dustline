@@ -2,11 +2,12 @@ import * as THREE from 'three';
 import { CAMERA } from '../config.js';
 
 export class Input {
-  constructor({ canvas, rig, world, hud, onSelectChange, onDelegationChange, onGlobalDelegation }) {
+  constructor({ canvas, rig, world, hud, abilities, onSelectChange, onDelegationChange, onGlobalDelegation }) {
     this.canvas = canvas;
     this.rig = rig;
     this.world = world;
     this.hud = hud;
+    this.abilities = abilities;
     this.onSelectChange = onSelectChange;
     this.onDelegationChange = onDelegationChange;
     this.onGlobalDelegation = onGlobalDelegation;
@@ -50,6 +51,10 @@ export class Input {
       return;
     }
     if (e.button === 0) {
+      if (this.abilities?.targeting) {
+        if (g) this.abilities.confirm(g.x, g.z);
+        return;
+      }
       this.drag = { x0: e.clientX, y0: e.clientY, x1: e.clientX, y1: e.clientY, shift: e.shiftKey, moved: false };
     }
   }
@@ -57,6 +62,10 @@ export class Input {
   onPointerMove(e) {
     this.pointer.x = e.clientX;
     this.pointer.y = e.clientY;
+    if (this.abilities?.targeting) {
+      const g = this.ground(e);
+      if (g) this.abilities.updatePreview(g.x, g.z);
+    }
     if (this.panning) {
       const dx = e.clientX - this.panning.x;
       const dy = e.clientY - this.panning.y;
@@ -190,6 +199,10 @@ export class Input {
       }
     }
     if (e.code === 'Escape') this.clearSelection();
+    if (e.code === 'KeyQ') this.abilities?.beginTargeting('strike');
+    if (e.code === 'KeyW') this.abilities?.beginTargeting('smoke');
+    if (e.code === 'KeyE') this.abilities?.beginTargeting('drone');
+    if (e.code === 'Escape') this.abilities?.cancelTargeting();
     if (e.code === 'KeyD') {
       const sel = this.world.squads.filter((s) => s.selected);
       const on = sel.some((s) => !s.delegated);
