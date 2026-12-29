@@ -52,8 +52,8 @@ export const UNIT_TYPES = {
   },
   at: {
     id: 'at', name: '대전차조', men: 2, cost: 160, pop: 2,
-    hp: 80, speed: 2.9, range: 40, band: 'mid',
-    dps: 9, dpsVsVehicle: 420, accuracy: 0.6, setup: 2.0, buildTime: 15,
+    hp: 130, speed: 2.9, range: 48, band: 'mid',
+    dps: 9, dpsVsVehicle: 420, accuracy: 0.6, setup: 1.2, buildTime: 15,
     coverBonus: 1.0,
   },
   mortar: {
@@ -65,7 +65,7 @@ export const UNIT_TYPES = {
   tank: {
     id: 'tank', name: '전차', men: 1, cost: 400, pop: 8,
     hp: 900, speed: 4.2, range: 45, band: 'all',
-    dps: 60, accuracy: 0.75, setup: 0, buildTime: 30,
+    dps: 40, accuracy: 0.75, setup: 0, buildTime: 30,
     vehicle: true,
   },
 };

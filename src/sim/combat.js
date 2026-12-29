@@ -120,7 +120,7 @@ export class CoverSystem {
 }
 
 // ---- combat: target acquisition, firing, damage, death ----
-const FIRE_RATE = { rifle: 3.2, mg: 7.0, at: 0.45, mortar: 0.5, tank: 0.6 };
+const FIRE_RATE = { rifle: 3.2, mg: 7.0, at: 0.83, mortar: 0.5, tank: 0.35 };
 
 export class Combat {
   constructor({ world, effects, sight, rnd, audio, abilities }) {
@@ -211,6 +211,8 @@ export class Combat {
     const band = rel < 0.4 ? 1.15 : rel < 0.75 ? 1.0 : 0.8;
     let hitChance = Math.min(0.95, (type.accuracy ?? 0.5) * band);
     if (this.abilities?.droneAt(t.x, t.z)) hitChance = Math.min(0.95, hitChance * 1.18);
+    // guided AT rockets: near-certain hit on vehicles (AT is the designed tank counter)
+    if (type.id === 'at' && t.type.vehicle) hitChance = 0.95;
     this.shots++;
 
     const muzzleY = u.type.vehicle ? 2.3 : 1.15;
