@@ -133,6 +133,7 @@ export class Combat {
     this.cover = new CoverSystem(world);
     this.shots = 0;
     this.kills = 0;
+    this.killsBy = { player: 0, enemy: 0 };
     this.time = 0;
   }
 
@@ -261,6 +262,7 @@ export class Combat {
       target.deathT = 0;
       target.firing = false;
       this.kills++;
+      this.killsBy[source.team] = (this.killsBy[source.team] ?? 0) + 1;
       const squad = target.squad;
       if (squad && squad.alive.length === 0) {
         squad.dead = true;

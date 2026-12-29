@@ -380,9 +380,14 @@ export class Hud {
     if (match.state !== 'playing' && !this.endShown) {
       this.endShown = true;
       const win = match.state === 'won';
+      const k = match.world?.combat?.killsBy ?? {};
+      const owned = match.points.filter((p) => p.owner === 'player').map((p) => p.id);
+      const mm2 = Math.floor(match.time / 60);
+      const ss2 = Math.floor(match.time % 60);
       this.endEl.querySelector('.title').textContent = win ? '승리' : match.state === 'draw' ? '무승부' : '패배';
-      this.endEl.querySelector('.sub').textContent =
-        `점수 ${Math.floor(match.score.player)} : ${Math.floor(match.score.enemy)} · ${Math.floor(match.time / 60)}분 ${Math.floor(match.time % 60)}초`;
+      this.endEl.querySelector('.sub').innerHTML =
+        `점수 ${Math.floor(match.score.player)} : ${Math.floor(match.score.enemy)} · ${mm2}분 ${ss2}초<br>` +
+        `격파 ${k.player ?? 0} · 손실 ${k.enemy ?? 0} · 거점 ${owned.length ? owned.join(' · ') : '없음'}`;
       this.endEl.classList.add('show');
     }
     const s = match.summary();
