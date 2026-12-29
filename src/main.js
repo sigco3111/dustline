@@ -228,7 +228,7 @@ async function boot() {
   window.__game = {
     rig, world, unitView, renderer, scene, camera: rig.camera, input, hud, nav, effects, stats,
     get match() { return match; },
-    squadAI, audio, abilities,
+    squadAI, audio, abilities, rnd,
     squadCount: { player: playerSquads.length, enemy: enemySquads.length },
     moveAll(x, z) {
       for (const s of world.squads.filter((s) => s.team === 'player')) world.issueMove(s, x, z);

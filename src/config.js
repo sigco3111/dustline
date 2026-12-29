@@ -47,25 +47,25 @@ export const UNIT_TYPES = {
   mg: {
     id: 'mg', name: '기관총분대', men: 3, cost: 140, pop: 3,
     hp: 95, speed: 2.5, range: 42, band: 'long',
-    dps: 26, accuracy: 0.42, setup: 1.6, buildTime: 13,
+    dps: 34, accuracy: 0.44, setup: 1.2, buildTime: 13,
     coverBonus: 1.0,
   },
   at: {
     id: 'at', name: '대전차조', men: 2, cost: 160, pop: 2,
-    hp: 80, speed: 2.9, range: 34, band: 'mid',
-    dps: 9, dpsVsVehicle: 90, accuracy: 0.6, setup: 2.0, buildTime: 15,
+    hp: 80, speed: 2.9, range: 40, band: 'mid',
+    dps: 9, dpsVsVehicle: 420, accuracy: 0.6, setup: 2.0, buildTime: 15,
     coverBonus: 1.0,
   },
   mortar: {
     id: 'mortar', name: '박격포조', men: 3, cost: 180, pop: 3,
     hp: 90, speed: 2.4, range: 45, minRange: 15, band: 'arc',
-    dps: 16, accuracy: 0.35, setup: 2.5, buildTime: 18,
+    dps: 13, accuracy: 0.30, setup: 2.5, buildTime: 18,
     coverBonus: 0.0, // ignores cover
   },
   tank: {
     id: 'tank', name: '전차', men: 1, cost: 400, pop: 8,
     hp: 900, speed: 4.2, range: 45, band: 'all',
-    dps: 45, accuracy: 0.7, setup: 0, buildTime: 30,
+    dps: 60, accuracy: 0.75, setup: 0, buildTime: 30,
     vehicle: true,
   },
 };

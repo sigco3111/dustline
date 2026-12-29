@@ -8,5 +8,6 @@ export function makeRng(seed = 20261229) {
   rnd.range = (a, b) => a + (b - a) * rnd();
   rnd.int = (a, b) => Math.floor(a + (b - a + 1) * rnd());
   rnd.pick = (arr) => arr[Math.floor(rnd() * arr.length) % arr.length];
+  rnd.reseed = (seed2) => { s = seed2 >>> 0; };
   return rnd;
 }
