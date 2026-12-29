@@ -272,13 +272,16 @@ async function boot() {
     if (over && !endCam) endCam = true;
     if (over && endCam) rig.viewHeight += (Math.max(52, rig.viewHeight) - rig.viewHeight) * Math.min(1, dt * 1.6);
     if (audio.ctx) {
+      // nearest live tank drives the engine rumble, with a soft falloff so it fades instead of cutting out
       let best = 1e9;
       for (const u of world.units) {
         if (!u.alive || !u.type.vehicle) continue;
         const d = Math.hypot(u.x - rig.target.x, u.z - rig.target.y);
         if (d < best) best = d;
       }
-      audio.setEngine(best > 70 ? 0 : 1 - best / 70);
+      const range = 90;
+      const near = Math.max(0, 1 - Math.min(1, best / range));
+      audio.setEngine(Math.pow(near, 1.6));
       audio.ambientTick(dt);
       footstepTick(dt);
     }
