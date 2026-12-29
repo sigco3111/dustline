@@ -158,11 +158,13 @@ export class Match {
         p.progress = 1;
         this.effects.explosion(p.x, 1.2, p.z, 1.4);
         this.audio?.capture();
+        this.onCapture?.(p, 'player');
       } else if (p.progress <= -1 && p.owner !== 'enemy') {
         p.owner = 'enemy';
         p.progress = -1;
         this.effects.explosion(p.x, 1.2, p.z, 1.4);
         this.audio?.capture();
+        this.onCapture?.(p, 'enemy');
       }
       // marker tint
       const m = this.markers[this.points.indexOf(p)];

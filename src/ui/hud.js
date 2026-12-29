@@ -453,6 +453,13 @@ export class Hud {
     this.toastTimer = 2.2;
   }
 
+  flashCapture(point, team) {
+    if (!this.toastEl) return;
+    this.toastEl.textContent = team === 'player' ? `거점 ${point.id} 점령` : `거점 ${point.id} 상실`;
+    this.toastEl.style.opacity = '1';
+    this.toastTimer = 2.0;
+  }
+
   update(dt, stats = {}) {
     if (this.toastTimer > 0) {
       this.toastTimer -= dt;

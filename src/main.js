@@ -172,6 +172,7 @@ async function boot() {
   match.incomeMult.enemy = startDiff.incomeMult ?? 1;
   for (const s of world.squads) if (s.team === 'enemy') s.delegated = true;
   match.autoDelegate = (team) => team === 'enemy' || squadAI.global;
+  match.onCapture = (p, team) => hud.flashCapture(p, team);
 
   hud.world = world;
   hud.setLoading(1, 'ready');
