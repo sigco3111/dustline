@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { MAP, CAMERA, RNG_SEED, CAPTURE_POINTS } from './config.js';
+import { MAP, CAMERA, RNG_SEED, CAPTURE_POINTS, DIFFICULTY } from './config.js';
 import { makeRng } from './rng.js';
 import { createRenderer, createScene, createLighting, createComposer } from './render/stage.js';
 import { CameraRig } from './render/cameraRig.js';
@@ -33,12 +33,15 @@ async function boot() {
   const { composer, grade } = createComposer(renderer, scene, rig.camera);
 
   let match = null;
+  const startDiff = DIFFICULTY[q.get('diff')] || DIFFICULTY.normal;
   let started = q.get('skipintro') === '1';
   const hud = new Hud(null, {
     showHud: SHOW_HUD,
     onQueue: (typeId) => match?.queue('player', typeId),
     onStart: () => { started = true; audio.init(); audio.resume(); },
     skipIntro: q.get('skipintro') === '1',
+    difficulty: startDiff.id,
+    onDifficulty: (id) => { if (DIFFICULTY[id]) squadAI.difficulty = DIFFICULTY[id]; },
   });
   hud.setLoading(0.05, 'loading assets');
 
@@ -128,6 +131,7 @@ async function boot() {
 
   match = new Match({ world, effects, rnd, scene, audio });
   const squadAI = new SquadAI({ world, match, nav, rnd });
+  squadAI.difficulty = startDiff;
   for (const s of world.squads) if (s.team === 'enemy') s.delegated = true;
   match.autoDelegate = (team) => team === 'enemy' || squadAI.global;
 

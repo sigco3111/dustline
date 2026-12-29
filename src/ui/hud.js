@@ -63,6 +63,11 @@ const CSS = `
   #intro p { margin: 10px 0 0; font-size: 12.5px; line-height: 1.75; color: #d3c8b2; }
   #intro .keys { display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; margin-top: 14px; font-size: 11.5px; color: #c2b7a1; }
   #intro .keys b { color: #efe6d2; font-weight: 600; white-space: nowrap; }
+  #intro .diff { display: flex; gap: 6px; margin-top: 14px; }
+  #intro .diff button { flex: 1; padding: 7px; font-family: inherit; font-size: 11.5px; color: #d3c8b2;
+                        background: rgba(255,255,255,0.06); border: 1px solid rgba(226,206,166,0.28);
+                        border-radius: 4px; cursor: pointer; }
+  #intro .diff button.on { background: #e2c88a; color: #1b1915; border-color: #e2c88a; }
   #intro button { margin-top: 18px; width: 100%; padding: 11px; font-family: inherit; font-size: 13.5px;
                   letter-spacing: 0.1em; color: #1b1915; background: #e2c88a; border: none; border-radius: 5px; cursor: pointer; }
   #intro button:hover { background: #f0d99f; }
@@ -118,6 +123,7 @@ export class Hud {
           <b>G</b><span>전체 위임 (생산까지 AI가 지휘)</span>
           <b>M</b><span>소리 끄기</span>
         </div>
+        <div class="diff"><button data-diff="easy">쉬움</button><button data-diff="normal" class="on">보통</button><button data-diff="hard">어려움</button></div>
         <button id="startBtn">전투 시작</button>
       </div></div>
       <div id="end"><div class="title"></div><div class="sub"></div><button>다시 하기</button></div>
@@ -140,6 +146,18 @@ export class Hud {
       this.started = true;
       this.introEl.style.display = 'none';
     }
+    const diffBtns = root.querySelectorAll('#intro .diff button');
+    diffBtns.forEach((b) => {
+      if (b.dataset.diff === (opts.difficulty || 'normal')) {
+        diffBtns.forEach((x) => x.classList.remove('on'));
+        b.classList.add('on');
+      }
+      b.addEventListener('click', () => {
+        diffBtns.forEach((x) => x.classList.remove('on'));
+        b.classList.add('on');
+        opts.onDifficulty?.(b.dataset.diff);
+      });
+    });
     this.startBtn.addEventListener('click', () => {
       this.started = true;
       this.introEl.style.display = 'none';

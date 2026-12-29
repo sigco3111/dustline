@@ -9,6 +9,7 @@ export class SquadAI {
     this.enabled = { player: true, enemy: true };
     this.global = false;      // full delegation: AI also runs production
     this.prodTimer = 6;
+    this.difficulty = { reserve: 360, prodInterval: 6, aggro: 34, reaction: 1.6, reinforceCap: 2 };
   }
 
   update(dt) {
@@ -20,7 +21,7 @@ export class SquadAI {
       if (!squad.alive.length) continue;
       squad.aiTimer = (squad.aiTimer ?? 0) - dt;
       if (squad.aiTimer > 0) continue;
-      squad.aiTimer = 1.2 + this.rnd() * 0.8;
+      squad.aiTimer = this.difficulty.reaction * (0.8 + this.rnd() * 0.5);
       this.decide(squad);
     }
   }
@@ -30,13 +31,15 @@ export class SquadAI {
     const match = this.match;
     if (!match) return;
     if (!always && !this.global) return;
+    // the AI opponent gets its economy going a little later, so the player can take first tempo
+    if (team === 'enemy' && (match.time ?? 0) < 25) return;
     this.prodTimer = (this.prodTimer ?? 0) - dt;
     if (this.prodTimer > 0) return;
-    this.prodTimer = 4 + this.rnd() * 2;
-    if (match.queues[team].length >= 2) return;
+    this.prodTimer = this.difficulty.prodInterval * (0.8 + this.rnd() * 0.4);
+    if (match.queues[team].length >= (team === 'enemy' ? this.difficulty.reinforceCap : 2)) return;
     const pop = match.pop[team];
     // the AI opponent reinforces more slowly than the player's delegated economy
-    const reserve = team === 'enemy' ? 360 : 210;
+    const reserve = team === 'enemy' ? this.difficulty.reserve : 210;
     const order = pop > 95 ? ['at', 'rifle'] : pop > 70 ? ['mg', 'rifle', 'at'] : ['rifle', 'rifle', 'mg', 'mortar'];
     for (const typeId of order) {
       if (match.canQueue(team, typeId) && match.supply[team] > reserve) {
@@ -108,7 +111,7 @@ export class SquadAI {
   decide(squad) {
     const center = squad.center;
     const type = squad.type;
-    const enemy = this.nearestEnemyOf(squad.team, center, 34);
+    const enemy = this.nearestEnemyOf(squad.team, center, squad.team === 'enemy' ? this.difficulty.aggro : 34);
     const objective = this.chooseObjective(squad, center);
     const dPoint = objective ? Math.hypot(objective.x - center.x, objective.z - center.z) : Infinity;
     const stationary = squad.alive.filter((u) => (u.speedNow ?? 0) < 0.3).length >= squad.alive.length * 0.6;

@@ -106,4 +106,10 @@ export const RENDER = {
   shadowMapSize: 4096,
 };
 
+export const DIFFICULTY = {
+  easy:   { id: 'easy',   label: '쉬움', reserve: 520, prodInterval: 9, aggro: 24, reaction: 2.4, reinforceCap: 1 },
+  normal: { id: 'normal', label: '보통', reserve: 360, prodInterval: 6, aggro: 34, reaction: 1.6, reinforceCap: 2 },
+  hard:   { id: 'hard',   label: '어려움', reserve: 240, prodInterval: 4, aggro: 42, reaction: 1.1, reinforceCap: 3 },
+};
+
 export const RNG_SEED = 20261229;

@@ -10,7 +10,7 @@ export class Match {
     this.rnd = rnd;
     this.scene = scene;
 
-    this.supply = { player: 200, enemy: 200 };
+    this.supply = { player: 300, enemy: 150 };
     this.pop = { player: 0, enemy: 0 };
     this.score = { player: 0, enemy: 0 };
     this.time = 0;
