@@ -2,12 +2,14 @@ import * as THREE from 'three';
 import { CAMERA } from '../config.js';
 
 export class Input {
-  constructor({ canvas, rig, world, hud, onSelectChange }) {
+  constructor({ canvas, rig, world, hud, onSelectChange, onDelegationChange, onGlobalDelegation }) {
     this.canvas = canvas;
     this.rig = rig;
     this.world = world;
     this.hud = hud;
     this.onSelectChange = onSelectChange;
+    this.onDelegationChange = onDelegationChange;
+    this.onGlobalDelegation = onGlobalDelegation;
     this.keys = new Set();
     this.drag = null;
     this.panning = null;
@@ -90,7 +92,8 @@ export class Input {
     if (!d.moved) {
       const g = this.ground(e);
       if (!g) return;
-      const unit = this.world.unitAt(g.x, g.z, 1.1);
+      // generous pick radius: an isometric click on a soldier's body lands ~1.5 m behind his feet
+      const unit = this.world.unitAt(g.x, g.z, 2.0);
       if (unit) {
         this.selectSquad(unit.squad, d.shift);
       } else if (!d.shift) {
