@@ -286,21 +286,8 @@ export class Input {
     if (e.code === 'KeyE') this.abilities?.beginTargeting('drone');
     if (e.code === 'Escape') this.abilities?.cancelTargeting();
     // F delegates: D is the camera-pan key (WASD), so it cannot also toggle delegation
-    if (e.code === 'KeyF') {
-      const sel = this.world.squads.filter((s) => s.selected);
-      const on = sel.some((s) => !s.delegated);
-      for (const s of sel) s.delegated = on;
-      this.onDelegationChange?.(on);
-      this.onSelectChange?.();
-    }
-    if (e.code === 'KeyG') {
-      const all = this.world.squads.filter((s) => s.team === 'player');
-      const on = all.some((s) => !s.delegated);
-      for (const s of all) s.delegated = on;
-      this.onGlobalDelegation?.(on);
-      this.onDelegationChange?.(on);
-      this.onSelectChange?.();
-    }
+    if (e.code === 'KeyF') this.toggleDelegation();
+    if (e.code === 'KeyG') this.toggleGlobalDelegation();
     if (e.code === 'Tab') {
       // cycle through player squads one at a time: the fastest way to visit 21 squads
       e.preventDefault();
@@ -335,6 +322,27 @@ export class Input {
     }
     if (e.code === 'KeyZ') this.rig.rotate(1);
     if (e.code === 'KeyX') this.rig.rotate(-1);
+  }
+
+  // the same two toggles the F and G keys use, callable from the on-screen buttons phones need
+  toggleDelegation() {
+    const sel = this.world.squads.filter((s) => s.selected);
+    if (!sel.length) return false;
+    const on = sel.some((s) => !s.delegated);
+    for (const s of sel) s.delegated = on;
+    this.onDelegationChange?.(on);
+    this.onSelectChange?.();
+    return on;
+  }
+
+  toggleGlobalDelegation() {
+    const all = this.world.squads.filter((s) => s.team === 'player');
+    const on = all.some((s) => !s.delegated);
+    for (const s of all) s.delegated = on;
+    this.onGlobalDelegation?.(on);
+    this.onDelegationChange?.(on);
+    this.onSelectChange?.();
+    return on;
   }
 
   onKeyUp(e) {

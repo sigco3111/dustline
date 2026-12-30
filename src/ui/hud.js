@@ -4,6 +4,8 @@ import { UNIT_TYPES, VICTORY } from '../config.js';
 const TYPE_GLYPH = { rifle: '소', mg: '기', at: '대', mortar: '박', tank: '전' };
 // hover hint on the production buttons: what the unit is for, not just its price
 // phones get the short unit names, so the five production buttons still fit one row
+// phones get short ability labels; the full names stay on desktop
+const ABILITY_SHORT = { strike: '지원', smoke: '연막', drone: '전차' };
 const TYPE_SHORT = { rifle: '소총', mg: '기관총', at: '대전차', mortar: '박격포', tank: '전차' };
 const TYPE_ROLE = {
   rifle: '근거리 주력 · 엄폐를 활용합니다',
@@ -87,6 +89,13 @@ const CSS = `
   #abilities button .k { display: inline-block; margin-right: 5px; padding: 0 4px; border-radius: 3px;
                          background: rgba(255,255,255,0.1); font-size: 10px; color: #e8dcc2; }
   #abilities button.cool { opacity: 0.45; cursor: default; }
+  /* phones have no F/G key, so delegation gets its own two buttons next to the abilities */
+  #touchcmd { position: absolute; bottom: 92px; right: 14px; display: none; gap: 6px; pointer-events: auto; }
+  #touchcmd button { background: linear-gradient(180deg, rgba(40,36,30,0.94), rgba(22,20,17,0.94));
+                     border: 1px solid rgba(226,206,166,0.35); border-radius: 5px; color: #efe6d2;
+                     font-family: inherit; font-size: 11px; padding: 7px 12px; cursor: pointer; }
+  #touchcmd button.on { background: rgba(226,200,138,0.9); color: #1b1915; border-color: #e2c88a; }
+  body.touch #touchcmd { display: flex; }
   #abilities button .cd { color: #d8c88f; font-size: 10px; }
   #prod { bottom: 14px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; pointer-events: auto; }
   #prod button { background: linear-gradient(180deg, rgba(44,40,33,0.95), rgba(26,24,20,0.95));
@@ -155,9 +164,12 @@ const CSS = `
     #title { display: none; }
     #top { top: 8px; gap: 8px; font-size: 11px; max-width: calc(100vw - 12px); }
     #top .mode { display: none; }
-    body #touchhint { bottom: 212px; left: 8px; transform: none; max-width: calc(100vw - 200px); }
+    body #touchhint { bottom: 212px; left: 8px; transform: none; max-width: calc(100vw - 226px); }
     #minimap { width: 104px; height: 104px; right: 8px; bottom: 8px; }
     #abilities { left: 8px; bottom: 86px; gap: 4px; }
+    #touchcmd { right: 8px; bottom: 86px; }
+    body.touch #abilities button { min-width: 0; }
+    #touchcmd button { padding: 6px 8px; font-size: 10.5px; }
     #abilities button { padding: 6px 8px; font-size: 10.5px; }
     #prod { bottom: 6px; gap: 4px; }
     #prod button { padding: 6px 8px; font-size: 10.5px; }
@@ -211,6 +223,12 @@ const CSS = `
     #prod button .tchip { width: 15px; height: 15px; font-size: 10px; margin-right: 0; }
     #prod .qi { width: 22px; height: 22px; }
   }
+  @media (max-width: 700px) {
+    #intro .box { width: auto; max-width: calc(100vw - 24px); padding: 20px 18px 18px; }
+    #intro h1 { font-size: 22px; }
+    #intro p { font-size: 12px; }
+    #intro .keys { font-size: 11px; }
+  }
   @media (max-width: 430px) {
     #prod .pop { display: none; }
     #prod button { font-size: 9px; padding: 4px 5px; }
@@ -244,6 +262,7 @@ export class Hud {
       <div id="top" class="panel"></div>
       <canvas id="minimap" width="336" height="336"></canvas>
       <div id="abilities"></div>
+      <div id="touchcmd"></div>
       <div id="prod" class="panel"></div>
       <div id="selection"></div>
       <div id="hint" class="panel">
@@ -262,16 +281,7 @@ export class Hud {
         <h1>더스트라인 <span>DUSTLINE</span></h1>
         <p>도심 외곽, 8~10분의 소규모 전술전. 분대를 엄폐물에 붙여 화력을 만들고 거점 A·B·C를 밀어붙여
         <b>점수 ${VICTORY.scoreToWin}</b>을 먼저 채우거나 <b>적 지휘소</b>를 부수면 승리합니다.</p>
-        <div class="keys">
-          <b>좌클릭 / 드래그</b><span>분대 선택 · 박스 선택</span>
-          <b>우클릭</b><span>이동 (분대 단위)</span>
-          <b>WASD · 휠 · Z/X</b><span>카메라 이동 · 줌 · 회전</span>
-          <b>Tab</b><span>다음 분대로 선택 이동 (Shift+Tab 이전)</span>
-          <b>F</b><span>선택 분대 위임 (AI가 알아서 싸우고 점령)</span>
-          <b>G</b><span>전체 위임 (생산까지 AI가 지휘)</span>
-          <b>M</b><span>소리 끄기</span>
-          <b>P · R</b><span>일시정지 · 재시작</span>
-        </div>
+        <div class="keys"></div>
         <div class="diff"><button data-diff="easy">쉬움</button><button data-diff="normal" class="on">보통</button><button data-diff="hard">어려움</button></div>
         <button id="startBtn">전투 시작</button>
         <button id="tutBtn">튜토리얼부터</button>
@@ -280,6 +290,15 @@ export class Hud {
         <div class="btns"><button data-act="again">다시 하기</button><button data-act="harder" class="alt">난이도 바꿔 다시</button></div></div>
       <div id="selrect"></div>
     `;
+    const keyRows = this.isTouch()
+      ? [['탭 · 드래그', '분대 선택 · 박스 선택'], ['길게 누르기', '이동 (분대 단위)'],
+         ['두 손가락', '확대 · 화면 이동'], ['위임 버튼', '선택 분대 위임'], ['전체 위임 버튼', '생산까지 AI가 지휘']]
+      : [['좌클릭 / 드래그', '분대 선택 · 박스 선택'], ['우클릭', '이동 (분대 단위)'],
+         ['WASD · 휠 · Z/X', '카메라 이동 · 줌 · 회전'], ['Tab', '다음 분대로 선택 이동 (Shift+Tab 이전)'],
+         ['F', '선택 분대 위임 (AI가 알아서 싸우고 점령)'], ['G', '전체 위임 (생산까지 AI가 지휘)'],
+         ['M', '소리 끄기'], ['P · R', '일시정지 · 재시작']];
+    root.querySelector('#intro .keys').innerHTML = keyRows.map(([k, v]) => `<b>${k}</b><span>${v}</span>`).join('');
+    if (this.isTouch()) document.body.classList.add('touch');
     if (!this.showHud) root.style.display = 'none';
     document.body.appendChild(root);
     this.root = root;
@@ -292,6 +311,17 @@ export class Hud {
     this.mmCtx = this.minimap.getContext('2d');
     this.mmTimer = 0;
     this.mmOnClick = opts.onMinimapClick || null;
+    this.cmdEl = root.querySelector('#touchcmd');
+    this.cmdEl.innerHTML = '<button data-deleg="squad">분대 위임</button><button data-deleg="all">전체 위임</button>';
+    this.cmdEl.querySelectorAll('button').forEach((b) => {
+      b.addEventListener('click', () => {
+        const on = b.dataset.deleg === 'all' ? this.onDelegate?.('all') : this.onDelegate?.('squad');
+        if (typeof on === 'boolean') b.classList.toggle('on', on);
+        if (b.dataset.deleg === 'squad' && typeof on === 'boolean') {
+          this.cmdEl.querySelector('[data-deleg="all"]').classList.toggle('on', false);
+        }
+      });
+    });
     this.minimap.addEventListener('pointerdown', (e) => {
       const r = this.minimap.getBoundingClientRect();
       const nx = (e.clientX - r.left) / r.width;
@@ -300,6 +330,7 @@ export class Hud {
     });
     this.abilKey = '';
     this.onAbility = opts.onAbility || null;
+    this.onDelegate = opts.onDelegate || null;
     this.tutEl = root.querySelector('#tut');
     window.addEventListener('resize', () => { if (this.tutActive) this.layoutTut(); });
     this.tutIndex = 0;
@@ -524,7 +555,10 @@ export class Hud {
     if (key === this.abilKey) return;
     this.abilKey = key;
     if (!this.abilBuilt) {
-      this.abilEl.innerHTML = list.map((a) => `<button data-id="${a.id}"><span class="k">${a.key}</span>${a.name}<br><span class="cd"></span></button>`).join('');
+      // no keyboard on a phone: drop the Q/W/E chips and use short labels, so the row leaves room for
+      // the delegation buttons on the right
+      const touch = this.isTouch();
+      this.abilEl.innerHTML = list.map((a) => `<button data-id="${a.id}">${touch ? '' : `<span class="k">${a.key}</span>`}${touch ? (ABILITY_SHORT[a.id] || a.name) : a.name}<br><span class="cd"></span></button>`).join('');
       this.abilEl.querySelectorAll('button').forEach((b) => {
         b.addEventListener('click', () => this.onAbility?.(b.dataset.id));
       });

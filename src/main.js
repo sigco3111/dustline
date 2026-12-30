@@ -62,6 +62,8 @@ async function boot() {
       }
     },
     onMinimapClick: (x, z) => { rig.setTarget(x, z); },
+    // phones have no F/G key, so the HUD delegation buttons call the same toggles
+    onDelegate: (kind) => (kind === 'all' ? input?.toggleGlobalDelegation() : input?.toggleDelegation()),
     skipIntro: q.get('skipintro') === '1',
     forceTouch: q.get('touch') === '1',
     difficulty: startDiff.id,
