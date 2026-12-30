@@ -293,7 +293,7 @@ const CSS = `
   }
   @media (max-width: 430px) {
     /* phones: no width left for the static control hint once the minimap takes the middle band */
-    body #touchhint { display: none; }
+    body.touch #touchhint { display: none; }
     #prod .pop { display: none; }
     #prod button { font-size: 9px; padding: 4px 5px; }
     #prod .qi { width: 18px; height: 18px; font-size: 8px; }
