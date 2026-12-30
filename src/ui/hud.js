@@ -98,6 +98,7 @@ const CSS = `
               background: rgba(18,16,12,0.88); border: 1px solid rgba(226,206,166,0.24);
               border-radius: 10px; padding: 14px 26px; min-width: 340px;
               box-shadow: 0 8px 28px rgba(0,0,0,0.45); }
+  #end .cause { color: #e8c98f; }
   #end button { margin-top: 6px; padding: 9px 20px; font-family: inherit; font-size: 13px; color: #1b1915;
                 background: #e2c88a; border: none; border-radius: 5px; cursor: pointer; }
   #end button:hover { background: #f0d99f; }
@@ -445,6 +446,15 @@ export class Hud {
       const owned = match.points.filter((p) => p.owner === 'player').map((p) => p.id);
       const mm2 = Math.floor(match.time / 60);
       const ss2 = Math.floor(match.time % 60);
+      const pts = match.summary().points;
+      const best = (team) => pts.slice().sort((a, b) => (b.hold[team] || 0) - (a.hold[team] || 0))[0];
+      const mine = best('player'), theirs = best('enemy');
+      const topHold = Math.max(0, ...pts.flatMap((p) => [p.hold.player || 0, p.hold.enemy || 0]));
+      const cause = topHold >= 30 && pts.length && mine && theirs
+        ? (win
+          ? `결정적 거점: ${mine.id} (${mmss(mine.hold.player)}) · 적 최다 ${theirs.id} (${mmss(theirs.hold.enemy)})`
+          : `적 주력 거점: ${theirs.id} (${mmss(theirs.hold.enemy)}) · 내 최다 ${mine.id} (${mmss(mine.hold.player)})`)
+        : '';
       this.endEl.querySelector('.title').textContent = win ? '승리' : match.state === 'draw' ? '무승부' : '패배';
       const holdLine = '점유 ' + (match.summary().points
         .map((p) => `${p.id} ${mmss(p.hold.player)}`)
@@ -453,6 +463,7 @@ export class Hud {
         `점수 ${Math.floor(match.score.player)} : ${Math.floor(match.score.enemy)} · ${mm2}분 ${ss2}초<br>` +
         `격파 ${k.player ?? 0} · 손실 ${k.enemy ?? 0} · 거점 ${owned.length ? owned.join(' · ') : '없음'}<br>` +
         `${holdLine}<br>` +
+        (cause ? `<span class="cause">${cause}</span><br>` : '') +
         `<span class="meta">${this.diffLabel()} · ${this.usedDelegation(match) ? '위임 지휘' : '직접 지휘'}</span>`;
       this.endEl.classList.add('show');
     }
