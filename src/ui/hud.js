@@ -12,7 +12,7 @@ const CSS = `
   #title small { display: block; font-size: 10px; letter-spacing: 0.04em; color: #a89d88; text-transform: none; margin-top: 3px; }
   #title .en { color: #9d937c; font-weight: 400; letter-spacing: 0.12em; }
   #title .credit { font-size: 9px; color: #7f7768; margin-top: 4px; max-width: 320px; line-height: 1.35; }
-  #selection { bottom: 14px; left: 14px; display: flex; gap: 8px; align-items: flex-end; }
+  #selection { position: absolute; bottom: 14px; left: 14px; display: flex; gap: 8px; align-items: flex-end; z-index: 5; }
   #selection .card { background: linear-gradient(180deg, rgba(30,28,23,0.9), rgba(20,19,16,0.92));
                      border: 1px solid rgba(226,206,166,0.26); border-radius: 5px; padding: 6px 9px; min-width: 96px; }
   #selection .card .t { font-size: 12px; font-weight: 600; color: #f6eeda; }
@@ -538,26 +538,27 @@ export class Hud {
 
   renderSelection() {
     const selected = this.world.squads.filter((s) => s.selected && s.alive.length);
-    const key = selected.map((s) => `${s.id}:${s.alive.length}:${Math.round((s.alive[0]?.coverNow ?? 0) * 2)}:${s.alive[0]?.entrenched ? 1 : 0}:${s.delegated ? 1 : 0}`).join(',');
-    if (key === this.lastSelKey) return;
-    this.lastSelKey = key;
-    if (!selected.length) {
-      this.selEl.innerHTML = '';
-      return;
-    }
-    this.selEl.innerHTML = selected.slice(0, 8).map((s) => {
+    // the card carries a live health bar, so the key has to include health, not just headcount
+    const rows = selected.slice(0, 8).map((s) => {
       const men = s.alive.length;
-      const total = s.type.men;
       const hp = s.alive.reduce((a, u) => a + u.hp, 0) / Math.max(1, s.alive.reduce((a, u) => a + u.maxHp, 0));
       const cover = s.alive.reduce((a, u) => a + (u.coverNow ?? 0), 0) / Math.max(1, men);
       const entrenched = s.alive.some((u) => u.entrenched);
       const coverTxt = entrenched ? '진지' : cover > 1.4 ? '완전 엄폐' : cover > 0.6 ? '부분 엄폐' : '엄폐 없음';
       const coverCls = entrenched || cover > 1.4 ? 'cov3' : cover > 0.6 ? 'cov2' : 'cov0';
-      return `<div class="card">
-        <div class="t">${s.type.name}${s.delegated ? '<span class="deleg">위임</span>' : ''}</div>
-        <div class="s">${men}/${total} · <span class="${coverCls}">${coverTxt}</span></div>
-        <div class="bar"><i style="width:${(hp * 100).toFixed(0)}%"></i></div>
-      </div>`;
-    }).join('');
+      return { s, men, total: s.type.men, hpPct: Math.round(hp * 100), coverTxt, coverCls };
+    });
+    const key = rows.map((r) => `${r.s.id}:${r.men}:${r.hpPct}:${r.coverCls}:${r.s.delegated ? 1 : 0}`).join(',');
+    if (key === this.lastSelKey) return;
+    this.lastSelKey = key;
+    if (!rows.length) {
+      this.selEl.innerHTML = '';
+      return;
+    }
+    this.selEl.innerHTML = rows.map((r) => `<div class="card">
+        <div class="t">${r.s.type.name}${r.s.delegated ? '<span class="deleg">위임</span>' : ''}</div>
+        <div class="s">${r.men}/${r.total} · <span class="${r.coverCls}">${r.coverTxt}</span></div>
+        <div class="bar"><i style="width:${r.hpPct}%"></i></div>
+      </div>`).join('');
   }
 }
