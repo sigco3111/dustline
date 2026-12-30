@@ -286,6 +286,10 @@ const CSS = `
     #prod button { padding: 4px 5px; font-size: 9px; gap: 3px; }
     #prod button .tchip { display: none; }
     #prod .qi { width: 16px; height: 16px; font-size: 8px; }
+    /* phones: the pause/mute column owns the top-right, so the centered top bar and the tutorial
+       card stop short of it instead of running underneath */
+    body.touch #top { left: 8px; transform: none; max-width: calc(100vw - 84px); }
+    body #tut { left: 8px; top: 58px; width: calc(100vw - 78px); max-width: 224px; box-sizing: border-box; }
   }
   @media (max-width: 430px) {
     #prod .pop { display: none; }
