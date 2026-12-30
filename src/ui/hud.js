@@ -910,8 +910,11 @@ export class Hud {
     const selected = this.world.squads.filter((s) => s.selected && s.alive.length);
     // the card carries a live health bar, so the key has to include health, not just headcount
     // narrow windows: fewer cards so the row never runs under the minimap
+    // how many cards fit before the row would run under the minimap or wrap into a second row:
+    // the row is capped at (viewport - minimap column) and each card is roughly 132px
     const vw = window.innerWidth;
-    const cap = vw < 460 ? 1 : vw < 700 ? 2 : vw < 1100 ? 4 : 8;
+    const avail = vw - (vw < 1100 ? 128 : 28);
+    const cap = Math.max(1, Math.min(8, Math.floor((avail + 8) / 132)));  // upper bound; trimmed to fit below
     const rows = selected.slice(0, cap).map((s) => {
       const men = s.alive.length;
       const hp = s.alive.reduce((a, u) => a + u.hp, 0) / Math.max(1, s.alive.reduce((a, u) => a + u.maxHp, 0));
@@ -938,10 +941,21 @@ export class Hud {
       this.selEl.innerHTML = '';
       return;
     }
-    this.selEl.innerHTML = rows.map((r) => `<div class="card">
+    const html = (list) => list.map((r) => `<div class="card">
         <div class="t">${r.grp ? `<span class="grp">${r.grp}</span>` : ''}<span class="tchip ${r.s.type.id}">${TYPE_GLYPH[r.s.type.id] || '?'}</span>${r.s.type.name}${r.s.delegated ? '<span class="deleg">위임</span>' : ''}${r.ordTxt ? `<span class="ord${r.ordTxt === '교전' ? ' fight' : ''}">${r.ordTxt}</span>` : ''}</div>
         <div class="s">${r.men}/${r.total} · <span class="${r.coverCls}">${r.coverTxt}</span></div>
         <div class="bar ${r.hpBand}"><i style="width:${r.hpPct}%"></i></div>
       </div>`).join('');
+    let shown = rows;
+    this.selEl.innerHTML = html(shown);
+    // the card row must stop short of the minimap column; trim until it does instead of trusting
+    // a fixed card width (labels change with 위임/교전/그룹 badges)
+    const mm = this.root?.querySelector('#minimap');
+    const limit = mm ? mm.getBoundingClientRect().left - 8 : window.innerWidth;
+    let guard = 0;
+    while (shown.length > 1 && guard++ < 8 && this.selEl.getBoundingClientRect().right > limit) {
+      shown = shown.slice(0, shown.length - 1);
+      this.selEl.innerHTML = html(shown);
+    }
   }
 }
