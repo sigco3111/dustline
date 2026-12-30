@@ -141,6 +141,8 @@ export class Hud {
   constructor(world, opts = {}) {
     this.world = world;
     this.showHud = opts.showHud !== false;
+    // the fps / draws / tris readout is a developer overlay: off unless ?debug=1
+    this.debug = opts.debug === true;
     const style = document.createElement('style');
     style.textContent = CSS;
     document.head.appendChild(style);
@@ -148,7 +150,7 @@ export class Hud {
     const root = document.createElement('div');
     root.id = 'hud';
     root.innerHTML = `
-      <div id="title" class="panel">더스트라인 <span class="en">DUSTLINE</span><small>M1 전투 프로토타입</small>
+      <div id="title" class="panel">더스트라인 <span class="en">DUSTLINE</span><small>현대전 RTS · 1맵 · 5병종 · 3난이도</small>
         <small class="credit">3D 건물·차량 Polyfork (CC BY 4.0) · 병사 Quaternius (CC0) · 전차 32kda (CC0)</small></div>
       <div id="stats" class="panel"></div>
       <div id="top" class="panel"></div>
@@ -192,6 +194,7 @@ export class Hud {
     document.body.appendChild(root);
     this.root = root;
     this.statsEl = root.querySelector('#stats');
+    if (!this.debug) this.statsEl.style.display = 'none';
     this.topEl = root.querySelector('#top');
     this.prodEl = root.querySelector('#prod');
     this.abilEl = root.querySelector('#abilities');
@@ -500,6 +503,10 @@ export class Hud {
     this.fpsAvg = this.fpsAvg * 0.92 + (1 / Math.max(dt, 0.0001)) * 0.08;
     const alive = this.world.units.filter((u) => u.alive);
     const playerUnits = alive.filter((u) => u.team === 'player');
+    if (!this.debug) {
+      this.renderSelection();
+      return;
+    }
     this.statsEl.innerHTML = `
       <b>${this.fpsAvg.toFixed(0)}</b> fps<br>
       units <b>${alive.length}</b> / ${this.world.units.length}<br>

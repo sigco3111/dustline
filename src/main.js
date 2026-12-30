@@ -40,6 +40,7 @@ async function boot() {
   let started = q.get('skipintro') === '1' && !FROZEN;
   const hud = new Hud(null, {
     showHud: SHOW_HUD,
+    debug: q.get('debug') === '1',
     onQueue: (typeId) => { match?.queue('player', typeId); hud.tutorialEvent('produce'); },
     onStart: () => { started = true; audio.init(); audio.resume(); },
     onAbility: (id) => {
