@@ -17,6 +17,8 @@ const TYPE_ROLE = {
 
 const CSS = `
   #hud { position: fixed; inset: 0; pointer-events: none; font-family: 'Inter', 'Pretendard', system-ui, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
+         /* Korean breaks between words, not inside them: keep-all stops one syllable from landing alone on a line */
+         word-break: keep-all; overflow-wrap: break-word;
          color: #f2ece0; text-shadow: 0 1px 2px rgba(0,0,0,0.6); user-select: none; }
   #hud .panel { position: absolute; background: linear-gradient(180deg, rgba(24,22,18,0.78), rgba(18,17,14,0.86));
                 border: 1px solid rgba(226,206,166,0.22); border-radius: 6px; padding: 8px 10px;
