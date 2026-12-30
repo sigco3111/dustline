@@ -514,11 +514,14 @@ export class Hud {
       const best = (team) => pts.slice().sort((a, b) => (b.hold[team] || 0) - (a.hold[team] || 0))[0];
       const mine = best('player'), theirs = best('enemy');
       const topHold = Math.max(0, ...pts.flatMap((p) => [p.hold.player || 0, p.hold.enemy || 0]));
-      const cause = topHold >= 30 && pts.length && mine && theirs
-        ? (win
-          ? `결정적 거점: ${mine.id} (${mmss(mine.hold.player)}) · 적 최다 ${theirs.id} (${mmss(theirs.hold.enemy)})`
-          : `적 주력 거점: ${theirs.id} (${mmss(theirs.hold.enemy)}) · 내 최다 ${mine.id} (${mmss(mine.hold.player)})`)
-        : '';
+      // a side that never held a point gets no "0:00" clause
+      const mineT = mine ? (mine.hold.player || 0) : 0, theirsT = theirs ? (theirs.hold.enemy || 0) : 0;
+      let cause = '';
+      if (topHold >= 30 && pts.length && mine && theirs) {
+        cause = win
+          ? `결정적 거점: ${mine.id} (${mmss(mine.hold.player)})` + (theirsT > 0 ? ` · 적 최다 ${theirs.id} (${mmss(theirsT)})` : '')
+          : `적 주력 거점: ${theirs.id} (${mmss(theirs.hold.enemy)})` + (mineT > 0 ? ` · 내 최다 ${mine.id} (${mmss(mineT)})` : '');
+      }
       // one bar per point: share of the match each side held it
       const total = match.time || 1;
       const bars = pts.length ? `<div class="bars">${pts.map((p) => {
