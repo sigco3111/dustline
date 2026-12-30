@@ -109,7 +109,7 @@ const CSS = `
   #pause { cursor: pointer; }
   #abilities button .cd { color: #d8c88f; font-size: 10px; }
   #prod { bottom: 14px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; pointer-events: auto; }
-  #prod button { background: linear-gradient(180deg, rgba(44,40,33,0.95), rgba(26,24,20,0.95));
+  #prod button { flex: 0 0 auto; white-space: nowrap; background: linear-gradient(180deg, rgba(44,40,33,0.95), rgba(26,24,20,0.95));
                  border: 1px solid rgba(226,206,166,0.3); border-radius: 5px; color: #efe6d2;
                  font-family: inherit; font-size: 11px; padding: 5px 9px; cursor: pointer; min-width: 74px; text-align: left; }
   #prod button:hover { border-color: rgba(240,220,180,0.6); background: rgba(60,54,44,0.95); }
@@ -200,7 +200,7 @@ const CSS = `
     /* narrow: the tutorial sits top-left, so the toast moves to the free space on the right */
     #toast { top: 56px; left: 8px; right: auto; transform: none; max-width: calc(100vw - 64px);
              font-size: 10.5px; line-height: 1.45; text-align: left; }
-    body #touchhint { display: block; }
+    body.touch #touchhint { display: block; }
   }
   #touchhint { display: none; position: absolute; bottom: 58px; left: 50%; transform: translateX(-50%);
     padding: 4px 10px; border-radius: 5px; background: rgba(20,18,15,0.72); font-size: 10.5px;
