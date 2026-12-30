@@ -1,7 +1,7 @@
 import { UNIT_TYPES, VICTORY } from '../config.js';
 
 const CSS = `
-  #hud { position: fixed; inset: 0; pointer-events: none; font-family: 'Inter', 'Pretendard', system-ui, sans-serif;
+  #hud { position: fixed; inset: 0; pointer-events: none; font-family: 'Inter', 'Pretendard', system-ui, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
          color: #f2ece0; text-shadow: 0 1px 2px rgba(0,0,0,0.6); user-select: none; }
   #hud .panel { position: absolute; background: linear-gradient(180deg, rgba(24,22,18,0.78), rgba(18,17,14,0.86));
                 border: 1px solid rgba(226,206,166,0.22); border-radius: 6px; padding: 8px 10px;
@@ -138,7 +138,7 @@ const CSS = `
   #selrect { position: fixed; border: 1px solid rgba(159,208,255,0.9); background: rgba(159,208,255,0.12);
              pointer-events: none; display: none; }
   #loading { position: fixed; inset: 0; background: #14120f; display: flex; align-items: center; justify-content: center;
-             flex-direction: column; gap: 14px; color: #e8dcc2; font-family: 'Inter', system-ui, sans-serif; z-index: 10; }
+             flex-direction: column; gap: 14px; color: #e8dcc2; font-family: 'Inter', system-ui, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif; z-index: 10; }
   #loading .bar { width: 220px; height: 3px; background: rgba(255,255,255,0.1); border-radius: 2px; overflow: hidden; }
   #loading .bar i { display: block; height: 100%; width: 0%; background: #e2c88a; transition: width 0.2s; }
   #loading .lbl { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: #b6a988; }
@@ -367,6 +367,14 @@ export class Hud {
       g.fillStyle = u.team === 'player' ? '#9fd0ff' : '#ff8a6a';
       const s = u.type.vehicle ? 5 : 3;
       g.fillRect(toX(u.x) - s / 2, toY(u.z) - s / 2, s, s);
+      // firing units get a warm ring so a firefight is visible on the minimap
+      if (u.firing) {
+        g.beginPath();
+        g.arc(toX(u.x), toY(u.z), u.type.vehicle ? 5 : 4, 0, Math.PI * 2);
+        g.strokeStyle = 'rgba(255,196,120,0.85)';
+        g.lineWidth = 1.5;
+        g.stroke();
+      }
     }
     // camera footprint
     if (rig) {
