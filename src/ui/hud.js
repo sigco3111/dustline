@@ -137,6 +137,9 @@ const CSS = `
   #end { position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
          flex-direction: column; gap: 14px; background: rgba(10,9,7,0.62); pointer-events: auto; }
   #end.show { display: flex; }
+  /* the match is over: the play HUD (cards, production, touch buttons, tutorial, toast) would only clutter the result */
+  body.ended #selection, body.ended #prod, body.ended #abilities, body.ended #touchcmd,
+  body.ended #touchhint, body.ended #tut, body.ended #toast { display: none !important; }
   #end .title { font-size: 34px; letter-spacing: 0.14em; color: #f4ead4; text-transform: uppercase; }
   #end .sub { font-size: 13px; color: #cfc4ac; text-align: center; line-height: 1.85;
               background: rgba(18,16,12,0.88); border: 1px solid rgba(226,206,166,0.24);
@@ -232,6 +235,11 @@ const CSS = `
   }
   @media (max-width: 700px) {
     #intro .box { width: auto; max-width: calc(100vw - 24px); padding: 20px 18px 18px; }
+    /* the end card had a 340px min-width that overflowed a 390px phone */
+    #end .title { font-size: 26px; }
+    #end .sub { min-width: 0; box-sizing: border-box; width: calc(100vw - 24px); max-width: 420px; padding: 12px 16px; font-size: 12px; }
+    #end .bars .id { width: 10px; font-size: 9px; }
+    #end button { padding: 9px 14px; font-size: 12px; }
     #intro h1 { font-size: 22px; }
     #intro p { font-size: 12px; }
     #intro .keys { font-size: 11px; }
@@ -372,11 +380,13 @@ export class Hud {
           location.href = u.toString();
           return;
         }
+        document.body.classList.remove('ended');
         location.reload();
       });
     });
     this.introEl = root.querySelector('#intro');
     this.startBtn = root.querySelector('#startBtn');
+    this.startBtn.addEventListener('click', () => document.body.classList.remove('ended'));
     this.started = false;
     if (opts.skipIntro) {
       this.started = true;
@@ -673,6 +683,10 @@ export class Hud {
         recLine +
         `<span class="meta">${this.diffLabel()} · ${this.usedDelegation(match) ? '위임 지휘' : '직접 지휘'}</span>`;
       this.endEl.classList.add('show');
+      this.tutActive = false;
+      this.tutEl.classList.remove('on');
+      if (this.toastEl) this.toastEl.style.opacity = '0';
+      document.body.classList.add('ended');
     }
     const s = match.summary();
     const shownTime = Math.max(0, s.time);
