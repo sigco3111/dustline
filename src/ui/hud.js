@@ -32,6 +32,7 @@ const CSS = `
   #hint kbd { display: inline-block; min-width: 15px; padding: 1px 4px; margin: 0 1px; font-size: 10px; text-align: center;
               background: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.16); border-radius: 3px; color: #efe6d2; }
   #top { top: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 16px; font-size: 12px; align-items: center; }
+  #top span { white-space: nowrap; }
   #top .lbl { color: #a89d88; font-size: 10px; letter-spacing: 0.08em; margin-right: 3px; }
   #top b { color: #f6eeda; font-size: 13px; }
   #top .inc { color: #9fd0a0; font-size: 10px; margin-left: 3px; }
@@ -94,8 +95,9 @@ const CSS = `
     #hint { display: none; }
     #stats { display: none; }
     #title { display: none; }
-    #top { top: 8px; }
+    #top { top: 8px; gap: 8px; font-size: 11px; max-width: calc(100vw - 12px); }
     #top .mode { display: none; }
+    body #touchhint { bottom: 186px; left: 8px; transform: none; max-width: calc(100vw - 200px); }
     #minimap { width: 104px; height: 104px; right: 8px; bottom: 8px; }
     #abilities { left: 8px; bottom: 86px; gap: 4px; }
     #abilities button { padding: 6px 8px; font-size: 10.5px; }
