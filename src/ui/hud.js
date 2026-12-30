@@ -47,6 +47,7 @@ const CSS = `
   #top .mode b { color: #ffd9a0; font-size: 12px; }
   #top .mode .inc { color: #a89d88; }
   #top .score { color: #e6d9bd; }
+  #top .inc.e { color: #e6a07a; }
   #top .pts { display: flex; gap: 4px; margin-left: 6px; }
   #top .pt { width: 18px; height: 18px; border-radius: 3px; border: 1px solid rgba(226,206,166,0.3);
              font-size: 10px; display: flex; align-items: center; justify-content: center; color: #1a1815; background: #8c8272; }
@@ -486,13 +487,16 @@ export class Hud {
     const s = match.summary();
     const shownTime = Math.max(0, s.time);
     const mm = Math.floor(shownTime / 60), ss = Math.floor(shownTime % 60);
+    const myPts = s.points.filter((p) => p.owner === 'player').length;
+    const enPts = s.points.filter((p) => p.owner === 'enemy').length;
+    const rate = myPts * VICTORY.pointScorePerSec, erate = enPts * VICTORY.pointScorePerSec;
     const topKey = `${s.supply}|${Math.round(s.income)}|${s.pop}|${s.score}|${s.enemyScore}|${mm}:${ss}|${s.points.map((p) => p.owner).join('')}`;
     if (topKey !== this.topKey) {
       this.topKey = topKey;
       this.topEl.innerHTML = `
         <span><span class="lbl">보급</span><b>${s.supply}</b><span class="inc">+${s.income.toFixed(1)}/s</span></span>
         <span><span class="lbl">인구</span><b>${s.pop}</b><span class="inc">/120</span></span>
-        <span class="score"><span class="lbl">점수</span><b>${s.score}</b><span class="inc">/${VICTORY.scoreToWin}</span> : <b>${s.enemyScore}</b></span>
+        <span class="score"><span class="lbl">점수</span><b>${s.score}</b><span class="inc">+${rate.toFixed(1)}/s</span> : <b>${s.enemyScore}</b><span class="inc e">+${erate.toFixed(1)}/s</span></span>
         <span class="pts">${s.points.map((p) => `<span class="pt ${p.owner || ''}">${p.id}</span>`).join('')}</span>
         <span class="timer">${mm}:${String(ss).padStart(2, '0')}</span>
         <span class="mode"><span class="lbl">난이도</span><b>${this.diffLabel()}</b><span class="inc">${this.usedDelegation(match) ? '위임' : '직접'}</span></span>`;
