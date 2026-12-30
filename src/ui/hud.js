@@ -12,7 +12,7 @@ const CSS = `
   #title small { display: block; font-size: 10px; letter-spacing: 0.04em; color: #a89d88; text-transform: none; margin-top: 3px; }
   #title .en { color: #9d937c; font-weight: 400; letter-spacing: 0.12em; }
   #title .credit { font-size: 9px; color: #7f7768; margin-top: 4px; max-width: 320px; line-height: 1.35; }
-  #selection { position: absolute; bottom: 122px; left: 14px; display: flex; flex-wrap: wrap; gap: 8px;
+  #selection { position: absolute; bottom: 152px; left: 14px; display: flex; flex-wrap: wrap; gap: 8px;
                align-items: flex-end; z-index: 5; max-width: calc(100vw - 28px); }
   #selection .card { background: linear-gradient(180deg, rgba(30,28,23,0.9), rgba(20,19,16,0.92));
                      border: 1px solid rgba(226,206,166,0.26); border-radius: 5px; padding: 6px 9px; min-width: 96px; }
@@ -102,13 +102,13 @@ const CSS = `
     #title { display: none; }
     #top { top: 8px; gap: 8px; font-size: 11px; max-width: calc(100vw - 12px); }
     #top .mode { display: none; }
-    body #touchhint { bottom: 186px; left: 8px; transform: none; max-width: calc(100vw - 200px); }
+    body #touchhint { bottom: 212px; left: 8px; transform: none; max-width: calc(100vw - 200px); }
     #minimap { width: 104px; height: 104px; right: 8px; bottom: 8px; }
     #abilities { left: 8px; bottom: 86px; gap: 4px; }
     #abilities button { padding: 6px 8px; font-size: 10.5px; }
     #prod { bottom: 6px; gap: 4px; }
     #prod button { padding: 6px 8px; font-size: 10.5px; }
-    #selection { bottom: 128px; left: 8px; }
+    #selection { bottom: 148px; left: 8px; max-width: calc(100vw - 128px); }
     #tut { left: 8px; top: 58px; width: 224px; font-size: 11px; }
     body #touchhint { display: block; }
   }
@@ -566,7 +566,9 @@ export class Hud {
   renderSelection() {
     const selected = this.world.squads.filter((s) => s.selected && s.alive.length);
     // the card carries a live health bar, so the key has to include health, not just headcount
-    const rows = selected.slice(0, 8).map((s) => {
+    // narrow windows: fewer cards so the row never runs under the minimap
+    const cap = window.innerWidth < 1100 ? 4 : 8;
+    const rows = selected.slice(0, cap).map((s) => {
       const men = s.alive.length;
       const hp = s.alive.reduce((a, u) => a + u.hp, 0) / Math.max(1, s.alive.reduce((a, u) => a + u.maxHp, 0));
       const cover = s.alive.reduce((a, u) => a + (u.coverNow ?? 0), 0) / Math.max(1, men);
