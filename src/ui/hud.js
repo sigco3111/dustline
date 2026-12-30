@@ -503,6 +503,29 @@ export class Hud {
     return (match?.world?.squads ?? []).some((s) => s.team === 'player' && s.delegated);
   }
 
+  // a toast the first time an owned point comes under pressure, so the minimap ring is not the only cue
+  threatWatch(match, dt) {
+    this.threatTimer = (this.threatTimer ?? 0) - dt;
+    if (this.threatTimer > 0) return;
+    this.threatTimer = 0.5;
+    if (!match || match.state !== 'playing') return;
+    this.threatSeen = this.threatSeen || new Map();
+    const now = performance.now();
+    for (const p of match.points) {
+      if (p.owner !== 'player') continue;
+      let n = 0;
+      for (const u of this.world.units) {
+        if (!u.alive || u.team === 'player' || !u.moving || !u.dest) continue;
+        if (Math.hypot(u.dest.x - p.x, u.dest.z - p.z) < p.radius + 7) n++;
+      }
+      if (n < 2) continue;
+      const last = this.threatSeen.get(p.id) ?? -1e9;
+      if (now - last < 25000) continue;
+      this.threatSeen.set(p.id, now);
+      this.showToast(`거점 ${p.id} 방어 필요 — 적 접근`, 2.2);
+    }
+  }
+
   renderMatch(match) {
     if (!match) return;
     if (match.state !== 'playing' && !this.endShown) {

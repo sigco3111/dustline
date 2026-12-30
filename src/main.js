@@ -372,6 +372,7 @@ async function boot() {
     hud.drawSelectionRect(input.selectionRect);
     hud.update(dt, stats);
     hud.renderMatch(match);
+    hud.threatWatch(match, dt);
     hud.renderAbilities(abilities);
     hud.renderMinimap(world, match, rig, dt);
 
