@@ -1,5 +1,8 @@
 import { UNIT_TYPES, VICTORY } from '../config.js';
 
+// one-letter type marks on the squad cards, so a mixed selection is scannable without reading names
+const TYPE_GLYPH = { rifle: '소', mg: '기', at: '대', mortar: '박', tank: '전' };
+
 const CSS = `
   #hud { position: fixed; inset: 0; pointer-events: none; font-family: 'Inter', 'Pretendard', system-ui, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
          color: #f2ece0; text-shadow: 0 1px 2px rgba(0,0,0,0.6); user-select: none; }
@@ -19,7 +22,24 @@ const CSS = `
   #selection .card .t { font-size: 12px; font-weight: 600; color: #f6eeda; }
   #selection .card .s { font-size: 10px; color: #b6ab95; margin-top: 2px; }
   #selection .card .bar { height: 3px; background: rgba(255,255,255,0.12); border-radius: 2px; margin-top: 5px; overflow: hidden; }
-  #selection .card .bar i { display: block; height: 100%; background: #9fd0ff; }
+  #selection .card .bar i { display: block; height: 100%; background: #9fd0a0; transition: width 0.15s linear; }
+  #selection .card .bar.mid i { background: #e0c07a; }
+  #selection .card .bar.low i { background: #e08a6a; }
+  #selection .card .ico { display: inline-flex; align-items: center; justify-content: center; width: 17px; height: 17px;
+                          margin-right: 5px; border-radius: 3px; font-size: 11px; font-weight: 700; color: #14120d;
+                          vertical-align: -3px; border: 1px solid rgba(0,0,0,0.4); }
+  #selection .card .ico.rifle { background: #5f8fd6; }
+  #selection .card .ico.mg { background: #d99a4a; }
+  #selection .card .ico.at { background: #cf6f57; }
+  #selection .card .ico.mortar { background: #9b78d4; }
+  #selection .card .ico.tank { background: #56bfa6; }
+  /* narrow phones: tighter cards so the row never runs under the minimap */
+  @media (max-width: 700px) {
+    #selection .card { min-width: 0; padding: 5px 7px; }
+    #selection .card .t { font-size: 11px; }
+    #selection .card .s { font-size: 9px; }
+    #selection .card .ico { width: 15px; height: 15px; font-size: 10px; margin-right: 4px; }
+  }
   #selection .cov0 { color: #e08a6a; }
   #selection .cov2 { color: #d8cf9a; }
   #selection .cov3 { color: #9fd0a0; }
@@ -742,7 +762,8 @@ export class Hud {
     const selected = this.world.squads.filter((s) => s.selected && s.alive.length);
     // the card carries a live health bar, so the key has to include health, not just headcount
     // narrow windows: fewer cards so the row never runs under the minimap
-    const cap = window.innerWidth < 1100 ? 4 : 8;
+    const vw = window.innerWidth;
+    const cap = vw < 460 ? 1 : vw < 700 ? 2 : vw < 1100 ? 4 : 8;
     const rows = selected.slice(0, cap).map((s) => {
       const men = s.alive.length;
       const hp = s.alive.reduce((a, u) => a + u.hp, 0) / Math.max(1, s.alive.reduce((a, u) => a + u.maxHp, 0));
@@ -757,7 +778,10 @@ export class Hud {
       let grp = '';
       const groups = this.groupsFn ? this.groupsFn() : {};
       for (const [n, list] of Object.entries(groups)) if (Array.isArray(list) && list.includes(s)) grp = n;
-      return { s, men, total: s.type.men, hpPct: Math.round(hp * 100), coverTxt, coverCls, ordTxt, grp };
+      // one glance per card: which unit type it is, and how close the squad is to breaking
+      const hpPct = Math.round(hp * 100);
+      const hpBand = hpPct <= 30 ? 'low' : hpPct <= 60 ? 'mid' : '';
+      return { s, men, total: s.type.men, hpPct, hpBand, coverTxt, coverCls, ordTxt, grp };
     });
     const key = rows.map((r) => `${r.s.id}:${r.men}:${r.hpPct}:${r.coverCls}:${r.s.delegated ? 1 : 0}:${r.ordTxt}:${r.grp}`).join(',');
     if (key === this.lastSelKey) return;
@@ -767,9 +791,9 @@ export class Hud {
       return;
     }
     this.selEl.innerHTML = rows.map((r) => `<div class="card">
-        <div class="t">${r.grp ? `<span class="grp">${r.grp}</span>` : ''}${r.s.type.name}${r.s.delegated ? '<span class="deleg">위임</span>' : ''}${r.ordTxt ? `<span class="ord${r.ordTxt === '교전' ? ' fight' : ''}">${r.ordTxt}</span>` : ''}</div>
+        <div class="t">${r.grp ? `<span class="grp">${r.grp}</span>` : ''}<span class="ico ${r.s.type.id}">${TYPE_GLYPH[r.s.type.id] || '?'}</span>${r.s.type.name}${r.s.delegated ? '<span class="deleg">위임</span>' : ''}${r.ordTxt ? `<span class="ord${r.ordTxt === '교전' ? ' fight' : ''}">${r.ordTxt}</span>` : ''}</div>
         <div class="s">${r.men}/${r.total} · <span class="${r.coverCls}">${r.coverTxt}</span></div>
-        <div class="bar"><i style="width:${r.hpPct}%"></i></div>
+        <div class="bar ${r.hpBand}"><i style="width:${r.hpPct}%"></i></div>
       </div>`).join('');
   }
 }
