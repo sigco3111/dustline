@@ -2,6 +2,16 @@ import { UNIT_TYPES, VICTORY } from '../config.js';
 
 // one-letter type marks on the squad cards, so a mixed selection is scannable without reading names
 const TYPE_GLYPH = { rifle: '소', mg: '기', at: '대', mortar: '박', tank: '전' };
+// hover hint on the production buttons: what the unit is for, not just its price
+// phones get the short unit names, so the five production buttons still fit one row
+const TYPE_SHORT = { rifle: '소총', mg: '기관총', at: '대전차', mortar: '박격포', tank: '전차' };
+const TYPE_ROLE = {
+  rifle: '근거리 주력 · 엄폐를 활용합니다',
+  mg: '원거리 제압 · 자리 잡는 데 1.2초',
+  at: '대전차 · 차량에 강함 · 자리 잡는 데 1.2초',
+  mortar: '곡사 지원 · 엄폐를 무시 · 자리 잡는 데 2.5초',
+  tank: '차량 · 체력 900 · 인구 8',
+};
 
 const CSS = `
   #hud { position: fixed; inset: 0; pointer-events: none; font-family: 'Inter', 'Pretendard', system-ui, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
@@ -25,21 +35,16 @@ const CSS = `
   #selection .card .bar i { display: block; height: 100%; background: #9fd0a0; transition: width 0.15s linear; }
   #selection .card .bar.mid i { background: #e0c07a; }
   #selection .card .bar.low i { background: #e08a6a; }
-  #selection .card .ico { display: inline-flex; align-items: center; justify-content: center; width: 17px; height: 17px;
-                          margin-right: 5px; border-radius: 3px; font-size: 11px; font-weight: 700; color: #14120d;
-                          vertical-align: -3px; border: 1px solid rgba(0,0,0,0.4); }
-  #selection .card .ico.rifle { background: #5f8fd6; }
-  #selection .card .ico.mg { background: #d99a4a; }
-  #selection .card .ico.at { background: #cf6f57; }
-  #selection .card .ico.mortar { background: #9b78d4; }
-  #selection .card .ico.tank { background: #56bfa6; }
+  /* one colour per unit type, shared by the squad cards and the production row so the two read as one system */
+  #hud .tchip { display: inline-flex; align-items: center; justify-content: center; width: 17px; height: 17px;
+                margin-right: 5px; border-radius: 3px; font-size: 11px; font-weight: 700; color: #14120d;
+                vertical-align: -3px; border: 1px solid rgba(0,0,0,0.4); flex: 0 0 auto; }
+  #hud .tchip.rifle { background: #5f8fd6; }
+  #hud .tchip.mg { background: #d99a4a; }
+  #hud .tchip.at { background: #cf6f57; }
+  #hud .tchip.mortar { background: #9b78d4; }
+  #hud .tchip.tank { background: #56bfa6; }
   /* narrow phones: tighter cards so the row never runs under the minimap */
-  @media (max-width: 700px) {
-    #selection .card { min-width: 0; padding: 5px 7px; }
-    #selection .card .t { font-size: 11px; }
-    #selection .card .s { font-size: 9px; }
-    #selection .card .ico { width: 15px; height: 15px; font-size: 10px; margin-right: 4px; }
-  }
   #selection .cov0 { color: #e08a6a; }
   #selection .cov2 { color: #d8cf9a; }
   #selection .cov3 { color: #9fd0a0; }
@@ -95,6 +100,14 @@ const CSS = `
   #prod .qi { width: 26px; height: 26px; border: 1px solid rgba(226,206,166,0.35); border-radius: 4px;
               font-size: 9px; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; color: #e6d9bd; }
   #prod .qi i { position: absolute; bottom: 0; left: 0; height: 3px; background: #e2c88a; }
+  #prod button { display: flex; align-items: center; gap: 5px; }
+  #prod button .txt { display: flex; flex-direction: column; line-height: 1.35; }
+  #prod button .nm-s { display: none; }
+  #prod .qi.rifle { border-color: #5f8fd6; } #prod .qi.rifle i { background: #5f8fd6; }
+  #prod .qi.mg { border-color: #d99a4a; } #prod .qi.mg i { background: #d99a4a; }
+  #prod .qi.at { border-color: #cf6f57; } #prod .qi.at i { background: #cf6f57; }
+  #prod .qi.mortar { border-color: #9b78d4; } #prod .qi.mortar i { background: #9b78d4; }
+  #prod .qi.tank { border-color: #56bfa6; } #prod .qi.tank i { background: #56bfa6; }
   #intro { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
            background: radial-gradient(ellipse at center, rgba(12,10,8,0.72), rgba(8,7,6,0.92)); pointer-events: auto; }
   #intro .box { width: 520px; padding: 26px 30px 24px; background: linear-gradient(180deg, rgba(30,27,22,0.96), rgba(18,17,14,0.97));
@@ -182,6 +195,27 @@ const CSS = `
   #loading .bar { width: 220px; height: 3px; background: rgba(255,255,255,0.1); border-radius: 2px; overflow: hidden; }
   #loading .bar i { display: block; height: 100%; width: 0%; background: #e2c88a; transition: width 0.2s; }
   #loading .lbl { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: #b6a988; }
+
+  /* phone layout overrides live at the end so they win over the desktop rules above */
+  @media (max-width: 700px) {
+    #selection .card { min-width: 0; padding: 5px 7px; }
+    #selection .card .t { font-size: 11px; }
+    #selection .card .s { font-size: 9px; }
+    #selection .card .tchip { width: 15px; height: 15px; font-size: 10px; margin-right: 4px; }
+    /* the production row has to stay inside the viewport on phones */
+    #prod { gap: 4px; }
+    #prod button { min-width: 0; padding: 4px 6px; font-size: 10px; gap: 4px; }
+    #prod button .txt { white-space: nowrap; }
+    #prod button .nm { display: none; }
+    #prod button .nm-s { display: inline; }
+    #prod button .tchip { width: 15px; height: 15px; font-size: 10px; margin-right: 0; }
+    #prod .qi { width: 22px; height: 22px; }
+  }
+  @media (max-width: 430px) {
+    #prod .pop { display: none; }
+    #prod button { font-size: 9px; padding: 4px 5px; }
+    #prod .qi { width: 18px; height: 18px; font-size: 8px; }
+  }
 `;
 
 function mmss(sec) {
@@ -623,8 +657,9 @@ export class Hud {
       if (!this.prodBuilt) {
         this.prodEl.innerHTML = types.map((id) => {
           const t = UNIT_TYPES[id];
-          return `<button data-type="${id}"><div>${t.name}</div>
-            <span class="cost">${t.cost}</span> <span class="pop">· 인구 ${t.pop}</span></button>`;
+          return `<button data-type="${id}" title="${TYPE_ROLE[id] || ''}"><span class="tchip ${id}">${TYPE_GLYPH[id]}</span>
+            <span class="txt"><span class="nm">${t.name}</span><span class="nm-s">${TYPE_SHORT[id] || t.name}</span>
+            <span><span class="cost">${t.cost}</span> <span class="pop">· 인구 ${t.pop}</span></span></span></button>`;
         }).join('') + '<div class="queue"></div>';
         this.prodEl.querySelectorAll('button').forEach((b) => {
           b.addEventListener('click', () => this.onQueue?.(b.dataset.type));
@@ -639,7 +674,7 @@ export class Hud {
       qEl.innerHTML = match.queues.player.map((q) => {
         const t = UNIT_TYPES[q.typeId];
         const pct = Math.max(0, 100 - (q.left / q.total) * 100);
-        return `<div class="qi" title="${t.name}">${t.name.slice(0, 2)}<i style="width:${pct}%"></i></div>`;
+        return `<div class="qi ${q.typeId}" title="${t.name}">${TYPE_GLYPH[q.typeId] || t.name.slice(0, 1)}<i style="width:${pct}%"></i></div>`;
       }).join('');
     }
   }
@@ -791,7 +826,7 @@ export class Hud {
       return;
     }
     this.selEl.innerHTML = rows.map((r) => `<div class="card">
-        <div class="t">${r.grp ? `<span class="grp">${r.grp}</span>` : ''}<span class="ico ${r.s.type.id}">${TYPE_GLYPH[r.s.type.id] || '?'}</span>${r.s.type.name}${r.s.delegated ? '<span class="deleg">위임</span>' : ''}${r.ordTxt ? `<span class="ord${r.ordTxt === '교전' ? ' fight' : ''}">${r.ordTxt}</span>` : ''}</div>
+        <div class="t">${r.grp ? `<span class="grp">${r.grp}</span>` : ''}<span class="tchip ${r.s.type.id}">${TYPE_GLYPH[r.s.type.id] || '?'}</span>${r.s.type.name}${r.s.delegated ? '<span class="deleg">위임</span>' : ''}${r.ordTxt ? `<span class="ord${r.ordTxt === '교전' ? ' fight' : ''}">${r.ordTxt}</span>` : ''}</div>
         <div class="s">${r.men}/${r.total} · <span class="${r.coverCls}">${r.coverTxt}</span></div>
         <div class="bar ${r.hpBand}"><i style="width:${r.hpPct}%"></i></div>
       </div>`).join('');
