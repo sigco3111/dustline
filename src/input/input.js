@@ -69,12 +69,15 @@ export class Input {
       if (this.pointers.size === 1 && !this.abilities?.targeting) {
         // one finger held still = move order (touch stand-in for right click)
         const gp = g ? { x: g.x, z: g.z } : null;
+        const px = e.clientX, py = e.clientY;
+        this.hud?.holdStart?.(px, py);
         this.longPress = setTimeout(() => {
           this.longPress = null;
           this.longPressed = true;
           this.drag = null;
           this.selectionRect = null;
           if (gp) this.issueMove(gp);
+          this.hud?.holdEnd?.(!!gp);
         }, 550);
       }
     }
@@ -255,6 +258,7 @@ export class Input {
   }
 
   cancelLongPress() {
+    if (this.longPress) this.hud?.holdEnd?.(false);
     if (this.longPress) {
       clearTimeout(this.longPress);
       this.longPress = null;

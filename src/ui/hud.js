@@ -109,6 +109,16 @@ const CSS = `
   body.touch #pausebtn { display: block; }
   body.touch #mutebtn { display: block; }
   #pause { cursor: pointer; }
+  /* touch move order: a ring fills while the finger is held, then flashes where the order landed */
+  #holdring { position: absolute; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%;
+              border: 2px solid rgba(226,200,138,0.9); opacity: 0; pointer-events: none; }
+  #holdring.on { animation: holdgrow 0.55s linear forwards; }
+  #holdring.flash { animation: holdflash 0.4s ease-out forwards; }
+  @keyframes holdgrow { from { transform: scale(0.35); opacity: 0.8; } to { transform: scale(1); opacity: 1; } }
+  @keyframes holdflash {
+    from { transform: scale(1); opacity: 0.9; background: rgba(226,200,138,0.30); }
+    to { transform: scale(1.6); opacity: 0; background: rgba(226,200,138,0); }
+  }
   #abilities button .cd { color: #d8c88f; font-size: 10px; }
   #prod { bottom: 14px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; pointer-events: auto; }
   #prod button { flex: 0 0 auto; white-space: nowrap; background: linear-gradient(180deg, rgba(44,40,33,0.95), rgba(26,24,20,0.95));
@@ -326,6 +336,7 @@ export class Hud {
       <div id="end"><div class="title"></div><div class="sub"></div>
         <div class="btns"><button data-act="again">다시 하기</button><button data-act="harder" class="alt">난이도 바꿔 다시</button></div></div>
       <div id="selrect"></div>
+      <div id="holdring"></div>
     `;
     const keyRows = this.isTouch()
       ? [['탭 · 드래그', '분대 선택 · 박스 선택'], ['길게 누르기', '이동 (분대 단위)'],
@@ -397,6 +408,7 @@ export class Hud {
       const small = this.pauseEl.querySelector('small');
       if (small) small.textContent = '화면을 탭하면 계속';
     }
+    this.holdEl = root.querySelector('#holdring');
     this.muteBtn = root.querySelector('#mutebtn');
     this.muteBtn.addEventListener('click', () => this.onMute?.());
     this.pauseBtn = root.querySelector('#pausebtn');
@@ -627,6 +639,32 @@ export class Hud {
         cdEl.textContent = '준비';
       }
     });
+  }
+
+  // touch stand-in for a right click: show the hold filling, then flash where the move order went
+  holdStart(x, y) {
+    if (!this.holdEl) return;
+    this.holdEl.style.left = `${x}px`;
+    this.holdEl.style.top = `${y}px`;
+    this.holdEl.classList.remove('flash');
+    this.holdEl.classList.remove('on');
+    // a quick tap is a selection, not a move: only show the ring once the finger has stayed put a moment
+    clearTimeout(this.holdTimer);
+    this.holdTimer = setTimeout(() => {
+      this.holdEl.classList.remove('on');
+      void this.holdEl.offsetWidth; // restart the animation
+      this.holdEl.classList.add('on');
+    }, 140);
+  }
+
+  holdEnd(fired) {
+    if (!this.holdEl) return;
+    clearTimeout(this.holdTimer);
+    this.holdEl.classList.remove('on');
+    if (!fired) { this.holdEl.classList.remove('flash'); return; }
+    this.holdEl.classList.remove('flash');
+    void this.holdEl.offsetWidth;
+    this.holdEl.classList.add('flash');
   }
 
   setPaused(on) {
