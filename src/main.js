@@ -18,6 +18,7 @@ import { SquadAI } from './sim/delegate.js';
 import { Abilities } from './sim/abilities.js';
 import { Audio } from './audio/audio.js';
 import { World, spawnRoster } from './sim/world.js';
+import { OrderLines } from './render/orderLines.js';
 import { UnitView } from './units/unitView.js';
 import { Input } from './input/input.js';
 import { Hud } from './ui/hud.js';
@@ -153,6 +154,7 @@ async function boot() {
   hud.setLoading(0.95, 'spawning units');
 
   const unitView = new UnitView({ scene, world, swatGltf, tankGltf, rnd });
+  const orderLines = new OrderLines(scene);
 
   match = new Match({ world, effects, rnd, scene, audio });
   {
@@ -331,6 +333,7 @@ async function boot() {
     }
     presentation(dt);
     unitView.update(dt, rig.camera, rig.target);
+    orderLines.update(world);
     effects.update(dt);
 
     grade.uniforms.time.value = now / 1000;

@@ -12,7 +12,8 @@ const CSS = `
   #title small { display: block; font-size: 10px; letter-spacing: 0.04em; color: #a89d88; text-transform: none; margin-top: 3px; }
   #title .en { color: #9d937c; font-weight: 400; letter-spacing: 0.12em; }
   #title .credit { font-size: 9px; color: #7f7768; margin-top: 4px; max-width: 320px; line-height: 1.35; }
-  #selection { position: absolute; bottom: 14px; left: 14px; display: flex; gap: 8px; align-items: flex-end; z-index: 5; }
+  #selection { position: absolute; bottom: 122px; left: 14px; display: flex; flex-wrap: wrap; gap: 8px;
+               align-items: flex-end; z-index: 5; max-width: calc(100vw - 28px); }
   #selection .card { background: linear-gradient(180deg, rgba(30,28,23,0.9), rgba(20,19,16,0.92));
                      border: 1px solid rgba(226,206,166,0.26); border-radius: 5px; padding: 6px 9px; min-width: 96px; }
   #selection .card .t { font-size: 12px; font-weight: 600; color: #f6eeda; }
