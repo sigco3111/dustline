@@ -23,6 +23,9 @@ const CSS = `
   #selection .cov0 { color: #e08a6a; }
   #selection .cov2 { color: #d8cf9a; }
   #selection .cov3 { color: #9fd0a0; }
+  #selection .ord { display: inline-block; margin-left: 4px; padding: 0 4px; border-radius: 3px;
+                  font-size: 9px; font-weight: 600; color: #cfe3ff; background: rgba(110,150,210,0.22);
+                  border: 1px solid rgba(140,180,235,0.35); }
   #selection .deleg { display: inline-block; margin-left: 4px; padding: 0 4px; border-radius: 3px;
                       background: rgba(226,200,138,0.22); border: 1px solid rgba(226,200,138,0.45);
                       color: #e8d7a4; font-size: 9px; }
@@ -483,6 +486,13 @@ export class Hud {
     }
   }
 
+  showToast(text, secs = 2.2) {
+    if (!this.toastEl) return;
+    this.toastEl.textContent = text;
+    this.toastEl.style.opacity = '1';
+    this.toastTimer = secs;
+  }
+
   setMuted(m) {
     this.mutedFlag = m;
   }
@@ -516,6 +526,13 @@ export class Hud {
     this.fpsAvg = this.fpsAvg * 0.92 + (1 / Math.max(dt, 0.0001)) * 0.08;
     const alive = this.world.units.filter((u) => u.alive);
     const playerUnits = alive.filter((u) => u.team === 'player');
+    // squad wiped: tell the player, the selection panel alone is easy to miss
+    const aliveSquads = this.world.squads.filter((sq) => sq.team === 'player' && sq.alive.length).length;
+    if (this.lastSquadCount !== undefined && aliveSquads < this.lastSquadCount && aliveSquads > 0) {
+      const lost = this.lastSquadCount - aliveSquads;
+      this.showToast(`${lost > 1 ? `분대 ${lost}개 전멸` : '분대 전멸'} · 남은 분대 ${aliveSquads}`, 1.8);
+    }
+    this.lastSquadCount = aliveSquads;
     if (!this.debug) {
       this.renderSelection();
       return;
@@ -575,9 +592,11 @@ export class Hud {
       const entrenched = s.alive.some((u) => u.entrenched);
       const coverTxt = entrenched ? '진지' : cover > 1.4 ? '완전 엄폐' : cover > 0.6 ? '부분 엄폐' : '엄폐 없음';
       const coverCls = entrenched || cover > 1.4 ? 'cov3' : cover > 0.6 ? 'cov2' : 'cov0';
-      return { s, men, total: s.type.men, hpPct: Math.round(hp * 100), coverTxt, coverCls };
+      const moving = s.alive.some((u) => u.moving);
+      const ordTxt = s.delegated ? '' : moving ? '이동' : '정지';
+      return { s, men, total: s.type.men, hpPct: Math.round(hp * 100), coverTxt, coverCls, ordTxt };
     });
-    const key = rows.map((r) => `${r.s.id}:${r.men}:${r.hpPct}:${r.coverCls}:${r.s.delegated ? 1 : 0}`).join(',');
+    const key = rows.map((r) => `${r.s.id}:${r.men}:${r.hpPct}:${r.coverCls}:${r.s.delegated ? 1 : 0}:${r.ordTxt}`).join(',');
     if (key === this.lastSelKey) return;
     this.lastSelKey = key;
     if (!rows.length) {
@@ -585,7 +604,7 @@ export class Hud {
       return;
     }
     this.selEl.innerHTML = rows.map((r) => `<div class="card">
-        <div class="t">${r.s.type.name}${r.s.delegated ? '<span class="deleg">위임</span>' : ''}</div>
+        <div class="t">${r.s.type.name}${r.s.delegated ? '<span class="deleg">위임</span>' : ''}${r.ordTxt ? `<span class="ord">${r.ordTxt}</span>` : ''}</div>
         <div class="s">${r.men}/${r.total} · <span class="${r.coverCls}">${r.coverTxt}</span></div>
         <div class="bar"><i style="width:${r.hpPct}%"></i></div>
       </div>`).join('');
