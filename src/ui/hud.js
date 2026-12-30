@@ -162,8 +162,15 @@ const CSS = `
     #stats { display: none; }
     #intro .box { width: calc(100% - 20px); max-height: calc(100vh - 24px); overflow-y: auto; }
     #title { display: none; }
-    #top { top: 8px; gap: 8px; font-size: 11px; max-width: calc(100vw - 12px); }
+    #top { top: 8px; gap: 6px; font-size: 10.5px; max-width: calc(100vw - 16px); }
     #top .mode { display: none; }
+    /* phones: the per-second rates pushed the timer off the right edge, so drop them and keep the numbers */
+    #top .inc { display: none; }
+    #top .pts { gap: 3px; margin-left: 2px; }
+    #top .pt { width: 16px; height: 16px; font-size: 9px; }
+    #top b { font-size: 12px; }
+    /* leave the top-right column free for the toast, so the tutorial card never covers it */
+    #tut { max-width: calc(100vw - 16px); box-sizing: border-box; }
     body #touchhint { bottom: 212px; left: 8px; transform: none; max-width: calc(100vw - 226px); }
     #minimap { width: 104px; height: 104px; right: 8px; bottom: 8px; }
     #abilities { left: 8px; bottom: 86px; gap: 4px; }
@@ -176,8 +183,8 @@ const CSS = `
     #selection { bottom: 148px; left: 8px; max-width: calc(100vw - 128px); }
     #tut { left: 8px; top: 58px; width: 224px; font-size: 11px; }
     /* narrow: the tutorial sits top-left, so the toast moves to the free space on the right */
-    #toast { top: 56px; left: auto; right: 8px; transform: none; max-width: calc(100vw - 252px);
-             font-size: 10.5px; line-height: 1.45; text-align: right; }
+    #toast { top: 56px; left: 8px; right: auto; transform: none; max-width: calc(100vw - 16px);
+             font-size: 10.5px; line-height: 1.45; text-align: left; }
     body #touchhint { display: block; }
   }
   #touchhint { display: none; position: absolute; bottom: 58px; left: 50%; transform: translateX(-50%);
@@ -716,6 +723,8 @@ export class Hud {
   showToast(text, secs = 2.2) {
     if (!this.toastEl) return;
     this.toastEl.textContent = text;
+    // the tutorial card grows and shrinks with its text, so place the toast again each time
+    this.layoutNarrowToast();
     this.toastEl.style.opacity = '1';
     this.toastTimer = secs;
   }
@@ -798,6 +807,18 @@ export class Hud {
     const r = shown ? titleEl.getBoundingClientRect() : null;
     const top = r && r.height > 0 ? Math.round(r.bottom + 10) : 58;
     this.tutEl.style.top = `${top}px`;
+    this.layoutNarrowToast();
+  }
+
+  // phones stack the tutorial and the toast in the left column; the toast drops under the card so
+  // neither covers the other
+  layoutNarrowToast() {
+    if (!this.toastEl) return;
+    const narrow = window.innerWidth <= 1000 || window.innerHeight <= 560;
+    if (!narrow) { this.toastEl.style.top = ''; return; }
+    const tutOn = this.tutActive && this.tutEl && this.tutEl.classList.contains('on');
+    const r = tutOn ? this.tutEl.getBoundingClientRect() : null;
+    this.toastEl.style.top = `${r && r.height > 0 ? Math.round(r.bottom + 8) : 56}px`;
   }
 
   tutStep() {
@@ -812,6 +833,7 @@ export class Hud {
     if (this.tutIndex >= this.tutSteps.length) {
       this.tutActive = false;
       this.tutEl.classList.remove('on');
+      this.layoutNarrowToast();
       try { localStorage.setItem('dustline.tutdone', '1'); } catch {}
       this.toastEl.textContent = '튜토리얼 완료 — 이제 자유롭게 지휘하세요';
       return;
@@ -825,6 +847,7 @@ export class Hud {
     this.tutEl.querySelector('.step').textContent = `튜토리얼 ${this.tutIndex + 1} / ${this.tutSteps.length}`;
     this.tutEl.querySelector('.txt').textContent = cur.text;
     this.tutEl.querySelector('.bar i').style.width = `${(this.tutIndex / this.tutSteps.length) * 100}%`;
+    this.layoutNarrowToast();
   }
 
   renderSelection() {
