@@ -107,6 +107,10 @@ const CSS = `
              border: 1px solid rgba(226,206,166,0.35); pointer-events: auto; cursor: pointer; }
   #mutebtn.off { color: #e08a6a; text-decoration: line-through; border-color: rgba(224,138,106,0.6); }
   body.touch #selection .card { pointer-events: auto; cursor: pointer; }
+  /* touch targets are sized for a thumb on every touch device, not just narrow ones */
+  body.touch #pausebtn, body.touch #mutebtn { padding: 8px 10px; font-size: 11px; }
+  body.touch #touchcmd button { padding: 10px 14px; font-size: 11px; }
+  body.touch #end button { min-height: 44px; padding: 12px 18px; }
   body.touch #pausebtn { display: block; }
   body.touch #mutebtn { display: block; }
   #pause { cursor: pointer; }
@@ -270,7 +274,10 @@ const CSS = `
     #end .title { font-size: 26px; }
     #end .sub { min-width: 0; box-sizing: border-box; width: calc(100vw - 24px); max-width: 420px; padding: 12px 16px; font-size: 12px; }
     #end .bars .id { width: 10px; font-size: 9px; }
-    #end button { padding: 9px 14px; font-size: 12px; }
+    /* phone touch targets: 40px+ tall so a thumb can hit them */
+    #end button { padding: 12px 18px; font-size: 13px; min-height: 44px; }
+    #touchcmd button { padding: 10px 14px; font-size: 11px; }
+    #pausebtn, #mutebtn { padding: 8px 10px; font-size: 11px; }
     #intro h1 { font-size: 22px; }
     #intro p { font-size: 12px; }
     #intro .keys { font-size: 11px; }
