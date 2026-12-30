@@ -101,6 +101,13 @@ const CSS = `
               border-radius: 10px; padding: 14px 26px; min-width: 340px;
               box-shadow: 0 8px 28px rgba(0,0,0,0.45); }
   #end .cause { color: #e8c98f; }
+  #end .bars { display: flex; flex-direction: column; gap: 3px; margin: 4px 0 2px; }
+  #end .bars .row { display: flex; align-items: center; gap: 6px; }
+  #end .bars .id { width: 12px; font-size: 10px; color: #bdb29b; }
+  #end .bars .track { position: relative; flex: 1; height: 6px; background: rgba(255,255,255,0.10);
+                       border-radius: 3px; overflow: hidden; display: flex; }
+  #end .bars .me { background: #6fa8ff; height: 100%; }
+  #end .bars .en { background: #ff7a5a; height: 100%; }
   #end button { margin-top: 6px; padding: 9px 20px; font-family: inherit; font-size: 13px; color: #1b1915;
                 background: #e2c88a; border: none; border-radius: 5px; cursor: pointer; }
   #end button:hover { background: #f0d99f; }
@@ -512,6 +519,15 @@ export class Hud {
           ? `결정적 거점: ${mine.id} (${mmss(mine.hold.player)}) · 적 최다 ${theirs.id} (${mmss(theirs.hold.enemy)})`
           : `적 주력 거점: ${theirs.id} (${mmss(theirs.hold.enemy)}) · 내 최다 ${mine.id} (${mmss(mine.hold.player)})`)
         : '';
+      // one bar per point: share of the match each side held it
+      const total = match.time || 1;
+      const bars = pts.length ? `<div class="bars">${pts.map((p) => {
+        const a = p.hold.player || 0, b = p.hold.enemy || 0;
+        const wa = Math.max(0, Math.min(100, (a / total) * 100));
+        const wb = Math.max(0, Math.min(100 - wa, (b / total) * 100));
+        return `<div class="row"><span class="id">${p.id}</span><span class="track">` +
+          `<i class="me" style="width:${wa}%"></i><i class="en" style="width:${wb}%"></i></span></div>`;
+      }).join('')}</div>` : '';
       this.endEl.querySelector('.title').textContent = win ? '승리' : match.state === 'draw' ? '무승부' : '패배';
       const holdLine = '점유 ' + (match.summary().points
         .map((p) => `${p.id} ${mmss(p.hold.player)}`)
@@ -520,6 +536,7 @@ export class Hud {
         `점수 ${Math.floor(match.score.player)} : ${Math.floor(match.score.enemy)} · ${mm2}분 ${ss2}초<br>` +
         `격파 ${k.player ?? 0} · 손실 ${k.enemy ?? 0} · 거점 ${owned.length ? owned.join(' · ') : '없음'}<br>` +
         `${holdLine}<br>` +
+        bars +
         (cause ? `<span class="cause">${cause}</span><br>` : '') +
         `<span class="meta">${this.diffLabel()} · ${this.usedDelegation(match) ? '위임 지휘' : '직접 지휘'}</span>`;
       this.endEl.classList.add('show');
