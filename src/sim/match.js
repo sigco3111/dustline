@@ -29,6 +29,7 @@ export class Match {
       progress: 0,     // -1 (enemy) .. +1 (player)
       contested: false,
       markers: null,
+      hold: { player: 0, enemy: 0 },   // seconds each side has held this point
     }));
     this.markers = this.buildMarkers();
     this.enemyTimer = 18;
@@ -130,6 +131,7 @@ export class Match {
       const owned = this.points.filter((p) => p.owner === team).length;
       this.score[team] += owned * VICTORY.pointScorePerSec * dt;
     }
+    for (const p of this.points) if (p.owner) p.hold[p.owner] += dt;
 
     // win / lose
     if (this.score.player >= VICTORY.scoreToWin) this.state = 'won';
@@ -191,7 +193,7 @@ export class Match {
       score: Math.floor(this.score.player),
       enemyScore: Math.floor(this.score.enemy),
       time: this.time,
-      points: this.points.map((p) => ({ id: p.id, owner: p.owner, progress: p.progress })),
+      points: this.points.map((p) => ({ id: p.id, owner: p.owner, progress: p.progress, hold: p.hold })),
       queue: this.queues.player.map((q) => ({ typeId: q.typeId, left: q.left, total: q.total })),
       state: this.state,
     };

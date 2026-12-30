@@ -137,6 +137,11 @@ const CSS = `
   #loading .lbl { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: #b6a988; }
 `;
 
+function mmss(sec) {
+  const m = Math.floor(sec / 60), t = Math.floor(sec % 60);
+  return `${m}:${String(t).padStart(2, '0')}`;
+}
+
 export class Hud {
   constructor(world, opts = {}) {
     this.world = world;
@@ -422,9 +427,13 @@ export class Hud {
       const mm2 = Math.floor(match.time / 60);
       const ss2 = Math.floor(match.time % 60);
       this.endEl.querySelector('.title').textContent = win ? '승리' : match.state === 'draw' ? '무승부' : '패배';
+      const holdLine = '점유 ' + (match.summary().points
+        .map((p) => `${p.id} ${mmss(p.hold.player)}`)
+        .join(' · '));
       this.endEl.querySelector('.sub').innerHTML =
         `점수 ${Math.floor(match.score.player)} : ${Math.floor(match.score.enemy)} · ${mm2}분 ${ss2}초<br>` +
         `격파 ${k.player ?? 0} · 손실 ${k.enemy ?? 0} · 거점 ${owned.length ? owned.join(' · ') : '없음'}<br>` +
+        `${holdLine}<br>` +
         `<span class="meta">${this.diffLabel()} · ${this.usedDelegation(match) ? '위임 지휘' : '직접 지휘'}</span>`;
       this.endEl.classList.add('show');
     }
