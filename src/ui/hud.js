@@ -35,6 +35,7 @@ const CSS = `
   #top .lbl { color: #a89d88; font-size: 10px; letter-spacing: 0.08em; margin-right: 3px; }
   #top b { color: #f6eeda; font-size: 13px; }
   #top .inc { color: #9fd0a0; font-size: 10px; margin-left: 3px; }
+  #top .mode { white-space: nowrap; }
   #top .mode b { color: #ffd9a0; font-size: 12px; }
   #top .mode .inc { color: #a89d88; }
   #top .score { color: #e6d9bd; }
@@ -92,12 +93,15 @@ const CSS = `
   @media (max-width: 1000px), (max-height: 560px) {
     #hint { display: none; }
     #stats { display: none; }
+    #title { display: none; }
+    #top { top: 8px; }
+    #top .mode { display: none; }
     #minimap { width: 104px; height: 104px; right: 8px; bottom: 8px; }
-    #abilities { left: 8px; bottom: 62px; gap: 4px; }
+    #abilities { left: 8px; bottom: 86px; gap: 4px; }
     #abilities button { padding: 6px 8px; font-size: 10.5px; }
     #prod { bottom: 6px; gap: 4px; }
     #prod button { padding: 6px 8px; font-size: 10.5px; }
-    #selection { bottom: 6px; left: 8px; }
+    #selection { bottom: 128px; left: 8px; }
     #tut { left: 8px; top: 58px; width: 224px; font-size: 11px; }
     body #touchhint { display: block; }
   }
@@ -118,7 +122,7 @@ const CSS = `
   #tut .bar { margin-top: 8px; height: 3px; background: rgba(255,255,255,0.12); border-radius: 2px; overflow: hidden; }
   #tut .bar i { display: block; height: 100%; width: 0; background: #e2c88a; transition: width 0.25s; }
   #tut .skip { margin-top: 7px; font-size: 10px; color: #9d937c; }
-  #minimap { position: absolute; right: 14px; bottom: 108px; width: 168px; height: 168px;
+  #minimap { position: absolute; right: 14px; bottom: 116px; width: 168px; height: 168px;
              border: 1px solid rgba(226,206,166,0.3); border-radius: 4px; background: rgba(20,18,15,0.8);
              pointer-events: auto; cursor: crosshair; }
   #selrect { position: fixed; border: 1px solid rgba(159,208,255,0.9); background: rgba(159,208,255,0.12);
