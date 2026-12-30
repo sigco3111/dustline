@@ -173,6 +173,7 @@ async function boot() {
     };
   }
   const squadAI = new SquadAI({ world, match, nav, rnd });
+  hud.groupsFn = () => input.groups || {};
   squadAI.difficulty = startDiff;
   match.incomeMult.enemy = startDiff.incomeMult ?? 1;
   for (const s of world.squads) if (s.team === 'enemy') s.delegated = true;

@@ -23,6 +23,9 @@ const CSS = `
   #selection .cov0 { color: #e08a6a; }
   #selection .cov2 { color: #d8cf9a; }
   #selection .cov3 { color: #9fd0a0; }
+  #selection .grp { display: inline-block; margin-right: 4px; padding: 0 4px; border-radius: 3px;
+                    font-size: 9px; font-weight: 700; color: #f4ead4; background: rgba(226,200,138,0.26);
+                    border: 1px solid rgba(226,200,138,0.45); }
   #selection .ord { display: inline-block; margin-left: 4px; padding: 0 4px; border-radius: 3px;
                   font-size: 9px; font-weight: 600; color: #cfe3ff; background: rgba(110,150,210,0.22);
                   border: 1px solid rgba(140,180,235,0.35); }
@@ -132,7 +135,7 @@ const CSS = `
   #tut .bar { margin-top: 8px; height: 3px; background: rgba(255,255,255,0.12); border-radius: 2px; overflow: hidden; }
   #tut .bar i { display: block; height: 100%; width: 0; background: #e2c88a; transition: width 0.25s; }
   #tut .skip { margin-top: 7px; font-size: 10px; color: #9d937c; }
-  #minimap { position: absolute; right: 14px; bottom: 116px; width: 168px; height: 168px;
+  #minimap { position: absolute; right: 14px; bottom: 134px; width: 168px; height: 168px;
              border: 1px solid rgba(226,206,166,0.3); border-radius: 4px; background: rgba(20,18,15,0.8);
              pointer-events: auto; cursor: crosshair; }
   #selrect { position: fixed; border: 1px solid rgba(159,208,255,0.9); background: rgba(159,208,255,0.12);
@@ -603,9 +606,12 @@ export class Hud {
       const coverCls = entrenched || cover > 1.4 ? 'cov3' : cover > 0.6 ? 'cov2' : 'cov0';
       const moving = s.alive.some((u) => u.moving);
       const ordTxt = s.delegated ? '' : moving ? '이동' : '정지';
-      return { s, men, total: s.type.men, hpPct: Math.round(hp * 100), coverTxt, coverCls, ordTxt };
+      let grp = '';
+      const groups = this.groupsFn ? this.groupsFn() : {};
+      for (const [n, list] of Object.entries(groups)) if (Array.isArray(list) && list.includes(s)) grp = n;
+      return { s, men, total: s.type.men, hpPct: Math.round(hp * 100), coverTxt, coverCls, ordTxt, grp };
     });
-    const key = rows.map((r) => `${r.s.id}:${r.men}:${r.hpPct}:${r.coverCls}:${r.s.delegated ? 1 : 0}:${r.ordTxt}`).join(',');
+    const key = rows.map((r) => `${r.s.id}:${r.men}:${r.hpPct}:${r.coverCls}:${r.s.delegated ? 1 : 0}:${r.ordTxt}:${r.grp}`).join(',');
     if (key === this.lastSelKey) return;
     this.lastSelKey = key;
     if (!rows.length) {
@@ -613,7 +619,7 @@ export class Hud {
       return;
     }
     this.selEl.innerHTML = rows.map((r) => `<div class="card">
-        <div class="t">${r.s.type.name}${r.s.delegated ? '<span class="deleg">위임</span>' : ''}${r.ordTxt ? `<span class="ord">${r.ordTxt}</span>` : ''}</div>
+        <div class="t">${r.grp ? `<span class="grp">${r.grp}</span>` : ''}${r.s.type.name}${r.s.delegated ? '<span class="deleg">위임</span>' : ''}${r.ordTxt ? `<span class="ord">${r.ordTxt}</span>` : ''}</div>
         <div class="s">${r.men}/${r.total} · <span class="${r.coverCls}">${r.coverTxt}</span></div>
         <div class="bar"><i style="width:${r.hpPct}%"></i></div>
       </div>`).join('');
