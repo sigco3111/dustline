@@ -276,7 +276,10 @@ export class Hud {
       this.onStart?.();
     });
     window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && this.tutActive) { this.tutActive = false; this.tutEl.classList.remove('on'); }
+      if (e.key === 'Escape' && this.tutActive) {
+        this.tutActive = false; this.tutEl.classList.remove('on');
+        try { localStorage.setItem('dustline.tutdone', '1'); } catch {}
+      }
     });
     this.toastTimer = 0;
     this.topKey = '';
@@ -589,6 +592,7 @@ export class Hud {
     if (this.tutIndex >= this.tutSteps.length) {
       this.tutActive = false;
       this.tutEl.classList.remove('on');
+      try { localStorage.setItem('dustline.tutdone', '1'); } catch {}
       this.toastEl.textContent = '튜토리얼 완료 — 이제 자유롭게 지휘하세요';
       return;
     }

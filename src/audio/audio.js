@@ -105,6 +105,14 @@ export class Audio {
     }
   }
 
+  // short two-note stinger the moment squads make contact
+  engagement() {
+    if (!this.ctx || this.muted) return;
+    this.burst({ dur: 0.28, freq: 300, q: 0.6, gain: 0.16, type: 'lowpass' });
+    this.tone({ freq: 196, dur: 0.16, gain: 0.09, type: 'triangle' });
+    setTimeout(() => this.tone({ freq: 262, dur: 0.22, gain: 0.08, type: 'triangle' }), 130);
+  }
+
   boom(near = 1) {
     if (!this.ctx || this.muted) return;
     this.burst({ dur: 0.5, freq: 220, q: 0.5, gain: 0.34 * (0.6 + near * 0.4), type: 'lowpass' });

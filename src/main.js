@@ -43,7 +43,13 @@ async function boot() {
     showHud: SHOW_HUD,
     debug: q.get('debug') === '1',
     onQueue: (typeId) => { match?.queue('player', typeId); hud.tutorialEvent('produce'); },
-    onStart: () => { started = true; audio.init(); audio.resume(); },
+    onStart: () => {
+      started = true; audio.init(); audio.resume();
+      // first visit only: walk a new player through select, move, capture, produce, ability
+      let done = false;
+      try { done = localStorage.getItem('dustline.tutdone') === '1'; } catch {}
+      if (!done && q.get('tutorial') !== '1') hud.startTutorial();
+    },
     onAbility: (id) => {
       abilities?.beginTargeting(id);
       if (id === 'strike') {
@@ -272,6 +278,22 @@ async function boot() {
     }
   }
 
+  // contact watcher: one stinger and toast when shooting starts, re-armed after a lull
+  let lastShots = 0, engaged = false, lastCombatAt = -1e9;
+  function contactWatch(now) {
+    const c = world.combat;
+    if (!c) return;
+    if (c.shots > lastShots) { lastShots = c.shots; lastCombatAt = now; }
+    const hot = now - lastCombatAt < 1200;
+    if (hot && !engaged) {
+      engaged = true;
+      audio.engagement?.();
+      if (match && match.time > 6) hud.showToast?.('교전 시작 — 적과 접촉했습니다', 1.8);
+    } else if (!hot && engaged && now - lastCombatAt > 8000) {
+      engaged = false;
+    }
+  }
+
   let frameCount = 0;
   // presentation-only per-frame work: end camera pull-back, tank engine rumble
   function presentation(dt) {
@@ -323,6 +345,7 @@ async function boot() {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     frameCount++;
+    contactWatch(performance.now());
     if (window.__game) window.__game.frames = frameCount;
     renderer.info.reset();
 
