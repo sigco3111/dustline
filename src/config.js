@@ -109,8 +109,8 @@ export const RENDER = {
 
 export const DIFFICULTY = {
   easy:   { id: 'easy',   label: '쉬움', reserve: 520, prodInterval: 9, aggro: 24, reaction: 2.4, reinforceCap: 1, incomeMult: 0.75 },
-  normal: { id: 'normal', label: '보통', reserve: 360, prodInterval: 6, aggro: 34, reaction: 1.6, reinforceCap: 2, incomeMult: 1.0 },
-  hard:   { id: 'hard',   label: '어려움', reserve: 240, prodInterval: 4, aggro: 30, reaction: 1.1, reinforceCap: 3, incomeMult: 1.4 },
+  normal: { id: 'normal', label: '보통', reserve: 300, prodInterval: 5, aggro: 34, reaction: 1.6, reinforceCap: 3, incomeMult: 1.15 },
+  hard:   { id: 'hard',   label: '어려움', reserve: 140, prodInterval: 3, aggro: 36, reaction: 0.9, reinforceCap: 4, incomeMult: 2.0 },
 };
 
 export const RNG_SEED = 20261229;
