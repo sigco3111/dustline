@@ -63,6 +63,7 @@ async function boot() {
     },
     onMinimapClick: (x, z) => { rig.setTarget(x, z); },
     skipIntro: q.get('skipintro') === '1',
+    forceTouch: q.get('touch') === '1',
     difficulty: startDiff.id,
     onDifficulty: (id) => {
       if (!DIFFICULTY[id]) return;

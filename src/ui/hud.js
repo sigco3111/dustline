@@ -117,6 +117,9 @@ const CSS = `
     #prod button { padding: 6px 8px; font-size: 10.5px; }
     #selection { bottom: 148px; left: 8px; max-width: calc(100vw - 128px); }
     #tut { left: 8px; top: 58px; width: 224px; font-size: 11px; }
+    /* narrow: the tutorial sits top-left, so the toast moves to the free space on the right */
+    #toast { top: 56px; left: auto; right: 8px; transform: none; max-width: calc(100vw - 252px);
+             font-size: 10.5px; line-height: 1.45; text-align: right; }
     body #touchhint { display: block; }
   }
   #touchhint { display: none; position: absolute; bottom: 58px; left: 50%; transform: translateX(-50%);
@@ -159,6 +162,7 @@ export class Hud {
     this.showHud = opts.showHud !== false;
     // the fps / draws / tris readout is a developer overlay: off unless ?debug=1
     this.debug = opts.debug === true;
+    this.forceTouch = opts.forceTouch === true;
     const style = document.createElement('style');
     style.textContent = CSS;
     document.head.appendChild(style);
@@ -175,8 +179,8 @@ export class Hud {
       <div id="prod" class="panel"></div>
       <div id="selection"></div>
       <div id="hint" class="panel">
-        <kbd>LMB</kbd> select / drag box &nbsp; <kbd>RMB</kbd> move<br>
-        <kbd>WASD</kbd> pan &nbsp; <kbd>wheel</kbd> zoom &nbsp; <kbd>Z</kbd><kbd>X</kbd> rotate &nbsp; <kbd>Space</kbd> focus<br>
+        <kbd>좌클릭</kbd> 선택 · 박스 선택 &nbsp; <kbd>우클릭</kbd> 이동<br>
+        <kbd>WASD</kbd> 화면 이동 &nbsp; <kbd>휠</kbd> 확대·축소 &nbsp; <kbd>Z</kbd><kbd>X</kbd> 회전 &nbsp; <kbd>Space</kbd> 시점 집중<br>
         <kbd>Tab</kbd> 다음 분대 &nbsp; <kbd>F</kbd> 분대 위임 &nbsp; <kbd>G</kbd> 전체 위임 (수동 명령 시 즉시 복귀)<br>
         <kbd>Ctrl</kbd>+<kbd>1</kbd>~<kbd>5</kbd> 그룹 저장 &nbsp; <kbd>1</kbd>~<kbd>5</kbd> 소환<br>
         <kbd>P</kbd> 일시정지 &nbsp; <kbd>R</kbd> 재시작 &nbsp; <kbd>M</kbd> 소리
@@ -228,15 +232,24 @@ export class Hud {
     this.abilKey = '';
     this.onAbility = opts.onAbility || null;
     this.tutEl = root.querySelector('#tut');
+    window.addEventListener('resize', () => { if (this.tutActive) this.layoutTut(); });
     this.tutIndex = 0;
     this.tutActive = false;
-    this.tutSteps = [
+    this.tutStepsMouse = [
       { id: 'select', text: '좌클릭 또는 드래그로 아군 분대를 선택하세요.' },
       { id: 'move', text: '우클릭으로 이동 명령. 분대는 진형을 유지한 채 이동합니다.' },
       { id: 'capture', text: '거점 A로 이동해 점령하세요. 파란 링이 점령 진행도입니다.' },
       { id: 'produce', text: '하단 소총분대 버튼으로 증원을 생산하세요.' },
       { id: 'ability', text: 'Q 로 박격포 지원을 지도에 찍어 사용하세요.' },
     ];
+    this.tutStepsTouch = [
+      { id: 'select', text: '분대를 탭해 선택하세요. 여러 부대는 드래그로 한 번에 선택합니다.' },
+      { id: 'move', text: '선택한 뒤 이동할 지점을 길게 누르면 이동합니다.' },
+      { id: 'capture', text: '거점 A로 이동해 점령하세요. 파란 링이 점령 진행도입니다.' },
+      { id: 'produce', text: '하단 소총분대 버튼을 눌러 증원을 생산하세요.' },
+      { id: 'ability', text: '박격포 지원 버튼을 누른 뒤 지도를 탭해 사용하세요.' },
+    ];
+    this.tutSteps = this.tutStepsMouse;
     this.toastEl = root.querySelector('#toast');
     this.endEl = root.querySelector('#end');
     this.pauseEl = root.querySelector('#pause');
@@ -573,11 +586,30 @@ export class Hud {
     this.renderSelection();
   }
 
+  isTouch() {
+    return this.forceTouch || window.matchMedia?.('(pointer: coarse)')?.matches === true || 'ontouchstart' in window;
+  }
+
   startTutorial() {
+    this.tutSteps = this.isTouch() ? this.tutStepsTouch : this.tutStepsMouse;
+    this.tutEl.querySelector('.skip').textContent = this.isTouch()
+      ? '실제 조작으로 자동 진행'
+      : '실제 조작으로 자동 진행 · Esc 로 닫기';
     this.tutIndex = 0;
     this.tutActive = true;
     this.tutEl.classList.add('on');
+    this.layoutTut();
     this.renderTutorial();
+  }
+
+  // the panel sits under the title/credit card, whatever height that card has at this width
+  layoutTut() {
+    if (!this.tutEl) return;
+    const titleEl = this.root?.querySelector('#title');
+    const shown = titleEl && getComputedStyle(titleEl).display !== 'none';
+    const r = shown ? titleEl.getBoundingClientRect() : null;
+    const top = r && r.height > 0 ? Math.round(r.bottom + 10) : 58;
+    this.tutEl.style.top = `${top}px`;
   }
 
   tutStep() {
