@@ -202,6 +202,12 @@ const CSS = `
              font-size: 10.5px; line-height: 1.45; text-align: left; }
     body.touch #touchhint { display: block; }
   }
+  @media (max-height: 560px) {
+    /* short landscape: no room under the tutorial card, so the toast moves to the top-right band
+       between the top bar and the minimap, and the static help line is dropped */
+    body.touch #touchhint { display: none; }
+    #toast { top: 50px; left: auto; right: 60px; max-width: calc(100vw - 372px); text-align: right; }
+  }
   #touchhint { display: none; position: absolute; bottom: 58px; left: 50%; transform: translateX(-50%);
     padding: 4px 10px; border-radius: 5px; background: rgba(20,18,15,0.72); font-size: 10.5px;
     color: #cbc1ad; letter-spacing: 0.02em; pointer-events: none; }
@@ -859,6 +865,9 @@ export class Hud {
   // neither covers the other
   layoutNarrowToast() {
     if (!this.toastEl) return;
+    // short landscape phones have no room under the tutorial card; the toast takes the help line's
+    // place there instead (the static touch hint is hidden at that height)
+    if (window.innerHeight <= 560) { this.toastEl.style.top = '50px'; return; }
     const narrow = window.innerWidth <= 1000 || window.innerHeight <= 560;
     if (!narrow) { this.toastEl.style.top = ''; return; }
     const tutOn = this.tutActive && this.tutEl && this.tutEl.classList.contains('on');
