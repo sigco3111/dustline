@@ -101,6 +101,7 @@ const CSS = `
               border-radius: 10px; padding: 14px 26px; min-width: 340px;
               box-shadow: 0 8px 28px rgba(0,0,0,0.45); }
   #end .cause { color: #e8c98f; }
+  #end .rec { color: #a9d2a9; }
   #end .bars { display: flex; flex-direction: column; gap: 3px; margin: 4px 0 2px; }
   #end .bars .row { display: flex; align-items: center; gap: 6px; }
   #end .bars .id { width: 12px; font-size: 10px; color: #bdb29b; }
@@ -175,6 +176,7 @@ export class Hud {
     // the fps / draws / tris readout is a developer overlay: off unless ?debug=1
     this.debug = opts.debug === true;
     this.forceTouch = opts.forceTouch === true;
+    this.difficulty = opts.difficulty || 'normal';
     const style = document.createElement('style');
     style.textContent = CSS;
     document.head.appendChild(style);
@@ -531,6 +533,15 @@ export class Hud {
         return `<div class="row"><span class="id">${p.id}</span><span class="track">` +
           `<i class="me" style="width:${wa}%"></i><i class="en" style="width:${wb}%"></i></span></div>`;
       }).join('')}</div>` : '';
+      // one step up after a win, one step down after a loss, so the next game stays close
+      const order = ['easy', 'normal', 'hard'];
+      const curIdx = Math.max(0, order.indexOf(this.difficulty));
+      const nextIdx = match.state === 'draw' ? curIdx : Math.max(0, Math.min(order.length - 1, curIdx + (win ? 1 : -1)));
+      const nextId = order[nextIdx];
+      const nextName = { easy: '쉬움', normal: '보통', hard: '어려움' }[nextId];
+      const recLine = nextId === this.difficulty
+        ? ''
+        : `<span class="rec">다음 판 추천 난이도: ${nextName}</span><br>`;
       this.endEl.querySelector('.title').textContent = win ? '승리' : match.state === 'draw' ? '무승부' : '패배';
       const holdLine = '점유 ' + (match.summary().points
         .map((p) => `${p.id} ${mmss(p.hold.player)}`)
@@ -541,6 +552,7 @@ export class Hud {
         `${holdLine}<br>` +
         bars +
         (cause ? `<span class="cause">${cause}</span><br>` : '') +
+        recLine +
         `<span class="meta">${this.diffLabel()} · ${this.usedDelegation(match) ? '위임 지휘' : '직접 지휘'}</span>`;
       this.endEl.classList.add('show');
     }
