@@ -96,6 +96,12 @@ const CSS = `
                      font-family: inherit; font-size: 11px; padding: 7px 12px; cursor: pointer; }
   #touchcmd button.on { background: rgba(226,200,138,0.9); color: #1b1915; border-color: #e2c88a; }
   body.touch #touchcmd { display: flex; }
+  /* phones have no P key either: a small pause button in the corner, and tapping the overlay resumes */
+  #pausebtn { position: absolute; top: 10px; right: 10px; display: none; padding: 5px 9px; border-radius: 5px;
+              font-family: inherit; font-size: 10.5px; color: #efe6d2; background: rgba(24,22,18,0.86);
+              border: 1px solid rgba(226,206,166,0.35); pointer-events: auto; cursor: pointer; }
+  body.touch #pausebtn { display: block; }
+  #pause { cursor: pointer; }
   #abilities button .cd { color: #d8c88f; font-size: 10px; }
   #prod { bottom: 14px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; pointer-events: auto; }
   #prod button { background: linear-gradient(180deg, rgba(44,40,33,0.95), rgba(26,24,20,0.95));
@@ -139,7 +145,7 @@ const CSS = `
   #end.show { display: flex; }
   /* the match is over: the play HUD (cards, production, touch buttons, tutorial, toast) would only clutter the result */
   body.ended #selection, body.ended #prod, body.ended #abilities, body.ended #touchcmd,
-  body.ended #touchhint, body.ended #tut, body.ended #toast { display: none !important; }
+  body.ended #touchhint, body.ended #tut, body.ended #toast, body.ended #pausebtn { display: none !important; }
   #end .title { font-size: 34px; letter-spacing: 0.14em; color: #f4ead4; text-transform: uppercase; }
   #end .sub { font-size: 13px; color: #cfc4ac; text-align: center; line-height: 1.85;
               background: rgba(18,16,12,0.88); border: 1px solid rgba(226,206,166,0.24);
@@ -278,6 +284,7 @@ export class Hud {
       <canvas id="minimap" width="336" height="336"></canvas>
       <div id="abilities"></div>
       <div id="touchcmd"></div>
+      <button id="pausebtn" title="일시정지" aria-label="일시정지">일시</button>
       <div id="prod" class="panel"></div>
       <div id="selection"></div>
       <div id="hint" class="panel">
@@ -346,6 +353,7 @@ export class Hud {
     this.abilKey = '';
     this.onAbility = opts.onAbility || null;
     this.onDelegate = opts.onDelegate || null;
+    this.onPause = opts.onPause || null;
     this.tutEl = root.querySelector('#tut');
     window.addEventListener('resize', () => { if (this.tutActive) this.layoutTut(); });
     this.tutIndex = 0;
@@ -368,6 +376,14 @@ export class Hud {
     this.toastEl = root.querySelector('#toast');
     this.endEl = root.querySelector('#end');
     this.pauseEl = root.querySelector('#pause');
+    if (this.isTouch()) {
+      // no keyboard on a phone: tapping the overlay is the way back into the match
+      const small = this.pauseEl.querySelector('small');
+      if (small) small.textContent = '화면을 탭하면 계속';
+    }
+    this.pauseBtn = root.querySelector('#pausebtn');
+    this.pauseBtn.addEventListener('click', () => this.onPause?.());
+    this.pauseEl.addEventListener('click', () => this.onPause?.());
     this.endShown = false;
     this.endEl.querySelectorAll('button').forEach((b) => {
       b.addEventListener('click', () => {

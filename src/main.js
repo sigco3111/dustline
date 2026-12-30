@@ -62,6 +62,7 @@ async function boot() {
       }
     },
     onMinimapClick: (x, z) => { rig.setTarget(x, z); },
+    onPause: () => togglePause(),
     // phones have no F/G key, so the HUD delegation buttons call the same toggles
     onDelegate: (kind) => (kind === 'all' ? input?.toggleGlobalDelegation() : input?.toggleDelegation()),
     skipIntro: q.get('skipintro') === '1',
@@ -247,10 +248,15 @@ async function boot() {
   renderer.info.autoReset = false;
   let paused = false;
   let endCam = false;
+  function togglePause() {
+    if (!started) return;
+    paused = !paused;
+    hud.setPaused(paused);
+  }
   window.addEventListener('keydown', (e) => {
     if (e.repeat) return;
     const k = e.key.toLowerCase();
-    if (k === 'p' && started) { paused = !paused; hud.setPaused(paused); }
+    if (k === 'p') togglePause();
     if (k === 'r') location.reload();
   });
 
