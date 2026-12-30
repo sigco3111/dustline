@@ -314,6 +314,25 @@ export class Input {
         this.rig.setTarget(squads[next].center.x, squads[next].center.z);
       }
     }
+    // control groups: Ctrl+1~5 stores the current selection, 1~5 recalls it
+    const digit = /^Digit([1-5])$/.exec(e.code);
+    if (digit) {
+      const n = digit[1];
+      this.groups = this.groups || {};
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault();
+        const sel = this.world.squads.filter((s) => s.selected);
+        this.groups[n] = sel;
+        this.onGroupChange?.(n, sel.length, true);
+      } else {
+        const grp = (this.groups[n] ?? []).filter((s) => s.alive.length);
+        this.clearSelection();
+        for (const sq of grp) this.selectSquad(sq, true);
+        if (grp.length) this.rig.setTarget(grp[0].center.x, grp[0].center.z);
+        this.onGroupChange?.(n, grp.length, false);
+        this.onSelectChange?.();
+      }
+    }
     if (e.code === 'KeyZ') this.rig.rotate(1);
     if (e.code === 'KeyX') this.rig.rotate(-1);
   }

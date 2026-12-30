@@ -174,6 +174,7 @@ export class Hud {
         <kbd>LMB</kbd> select / drag box &nbsp; <kbd>RMB</kbd> move<br>
         <kbd>WASD</kbd> pan &nbsp; <kbd>wheel</kbd> zoom &nbsp; <kbd>Z</kbd><kbd>X</kbd> rotate &nbsp; <kbd>Space</kbd> focus<br>
         <kbd>Tab</kbd> 다음 분대 &nbsp; <kbd>F</kbd> 분대 위임 &nbsp; <kbd>G</kbd> 전체 위임 (수동 명령 시 즉시 복귀)<br>
+        <kbd>Ctrl</kbd>+<kbd>1</kbd>~<kbd>5</kbd> 그룹 저장 &nbsp; <kbd>1</kbd>~<kbd>5</kbd> 소환<br>
         <kbd>P</kbd> 일시정지 &nbsp; <kbd>R</kbd> 재시작 &nbsp; <kbd>M</kbd> 소리
       </div>
       <div id="tut"><div class="step"></div><div class="txt"></div><div class="bar"><i></i></div>

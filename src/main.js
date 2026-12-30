@@ -189,6 +189,9 @@ async function boot() {
     hud,
     effects,
     onSelectChange: () => { hud.renderSelection(); hud.tutorialEvent('select'); },
+    onGroupChange: (n, count, saved) => {
+      hud.showToast(saved ? `그룹 ${n}에 ${count}분대 저장` : count ? `그룹 ${n} · ${count}분대` : `그룹 ${n} 비어 있음`, 1.6);
+    },
     onDelegationChange: (on) => hud.flashDelegation?.(on),
     onGlobalDelegation: (on) => { squadAI.global = on; },
     abilities,
