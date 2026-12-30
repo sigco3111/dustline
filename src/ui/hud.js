@@ -29,6 +29,7 @@ const CSS = `
   #selection .ord { display: inline-block; margin-left: 4px; padding: 0 4px; border-radius: 3px;
                   font-size: 9px; font-weight: 600; color: #cfe3ff; background: rgba(110,150,210,0.22);
                   border: 1px solid rgba(140,180,235,0.35); }
+  #selection .ord.fight { color: #ffd7b0; background: rgba(220,120,70,0.28); border-color: rgba(255,160,110,0.5); }
   #selection .deleg { display: inline-block; margin-left: 4px; padding: 0 4px; border-radius: 3px;
                       background: rgba(226,200,138,0.22); border: 1px solid rgba(226,200,138,0.45);
                       color: #e8d7a4; font-size: 9px; }
@@ -678,7 +679,9 @@ export class Hud {
       const coverTxt = entrenched ? '진지' : cover > 1.4 ? '완전 엄폐' : cover > 0.6 ? '부분 엄폐' : '엄폐 없음';
       const coverCls = entrenched || cover > 1.4 ? 'cov3' : cover > 0.6 ? 'cov2' : 'cov0';
       const moving = s.alive.some((u) => u.moving);
-      const ordTxt = s.delegated ? '' : moving ? '이동' : '정지';
+      const firing = s.alive.some((u) => u.firing);
+      // a squad in contact reads as 교전 even while delegated, so the player can see who is fighting
+      const ordTxt = firing ? '교전' : s.delegated ? '' : moving ? '이동' : '정지';
       let grp = '';
       const groups = this.groupsFn ? this.groupsFn() : {};
       for (const [n, list] of Object.entries(groups)) if (Array.isArray(list) && list.includes(s)) grp = n;
@@ -692,7 +695,7 @@ export class Hud {
       return;
     }
     this.selEl.innerHTML = rows.map((r) => `<div class="card">
-        <div class="t">${r.grp ? `<span class="grp">${r.grp}</span>` : ''}${r.s.type.name}${r.s.delegated ? '<span class="deleg">위임</span>' : ''}${r.ordTxt ? `<span class="ord">${r.ordTxt}</span>` : ''}</div>
+        <div class="t">${r.grp ? `<span class="grp">${r.grp}</span>` : ''}${r.s.type.name}${r.s.delegated ? '<span class="deleg">위임</span>' : ''}${r.ordTxt ? `<span class="ord${r.ordTxt === '교전' ? ' fight' : ''}">${r.ordTxt}</span>` : ''}</div>
         <div class="s">${r.men}/${r.total} · <span class="${r.coverCls}">${r.coverTxt}</span></div>
         <div class="bar"><i style="width:${r.hpPct}%"></i></div>
       </div>`).join('');
