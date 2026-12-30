@@ -309,7 +309,9 @@ export function spawnRoster(world, team, originX, originZ, rows = 5, trim = null
       if (k < skip) continue;
       const col = Math.floor(i / rows);
       const row = i % rows;
-      const x = originX - (team === 'player' ? 1 : -1) * col * 7.0;
+      // a compact starting formation around the base: the old 7 m column spacing pushed a
+      // dozen men of each side past the map edge, where they could not path at all
+      const x = Math.max(-44, Math.min(44, originX + (team === 'player' ? 1 : -1) * col * 3.2));
       const z = originZ + (row - (rows - 1) / 2) * 5.2;
       squads.push(world.spawnSquad(team, typeId, x, z));
       i++;
