@@ -329,7 +329,7 @@ export class Hud {
       </div>
       <div id="tut"><div class="step"></div><div class="txt"></div><div class="bar"><i></i></div>
         <div class="skip">실제 조작으로 자동 진행 · Esc 로 닫기</div></div>
-      <div id="touchhint">탭 선택 · 길게 눌러 이동 · 두 손가락 확대/이동</div>
+      <div id="touchhint">탭 선택 · 길게 눌러 이동 · 두 손가락 확대 · 카드 탭으로 분대 전환</div>
       <div id="pause">일시정지<small>P 로 계속 · R 로 다시 시작</small></div>
       <div id="toast"></div>
       <div id="intro"><div class="box">
@@ -348,7 +348,9 @@ export class Hud {
     `;
     const keyRows = this.isTouch()
       ? [['탭 · 드래그', '분대 선택 · 박스 선택'], ['길게 누르기', '이동 (분대 단위)'],
-         ['두 손가락', '확대 · 화면 이동'], ['위임 버튼', '선택 분대 위임'], ['전체 위임 버튼', '생산까지 AI가 지휘']]
+         ['두 손가락', '확대 · 화면 이동'], ['분대 카드 탭', '그 분대만 선택하고 화면 이동'],
+         ['위임 버튼', '선택 분대 위임'], ['전체 위임 버튼', '생산까지 AI가 지휘'],
+         ['일시 · 소리', '일시정지(탭하면 재개) · 음소거']]
       : [['좌클릭 / 드래그', '분대 선택 · 박스 선택'], ['우클릭', '이동 (분대 단위)'],
          ['WASD · 휠 · Z/X', '카메라 이동 · 줌 · 회전'], ['Tab', '다음 분대로 선택 이동 (Shift+Tab 이전)'],
          ['F', '선택 분대 위임 (AI가 알아서 싸우고 점령)'], ['G', '전체 위임 (생산까지 AI가 지휘)'],
