@@ -11,6 +11,16 @@ const UNIFORM = {
 // the Quaternius body materials are very dark; lift them so soldiers read at iso scale
 const LIFT = 0.3;
 
+// Which way each model's front points, in its own local space. `yaw` already points along the
+// direction of travel (world forward = sin(yaw), cos(yaw)), so a model whose front is +z needs
+// no offset and one whose front is -z needs a half turn. Measured in the running build, not
+// assumed: Swat.gltf's ankle -> toe bones point +z at rotation 0, and the low-poly stand-in
+// below is built with its rifle at +z, so the two LODs agree. heavy_tank00.glb's turret barrel
+// reaches -z, so the hull front is -z. One offset for all of them turned every soldier to walk
+// backwards, since only the tank is a -z model.
+const SOLDIER_MODEL_YAW = 0;
+const TANK_MODEL_YAW = Math.PI;
+
 /* ---------- merge the Quaternius SWAT parts + gear into one skinned mesh ---------- */
 // Gear (helmet / vest / rifle) is baked into the skinned geometry with weight 1 on the
 // matching bone, so a soldier costs exactly one draw call instead of four.
@@ -360,7 +370,7 @@ export class UnitView {
         slot.unit = unit;
         slot.obj.visible = true;
         slot.obj.position.set(unit.x, 0, unit.z);
-        slot.obj.rotation.y = unit.yaw + Math.PI; // model faces -z
+        slot.obj.rotation.y = unit.yaw + SOLDIER_MODEL_YAW;
         const moving = (unit.speedNow ?? 0) > 0.35;
         // while walking the run cycle wins; the fire clip is for a settled unit
         const wanted = moving ? 'Run_Shoot' : unit.firing ? 'Idle_Gun_Shoot' : 'Idle_Gun_Pointing';
@@ -385,7 +395,7 @@ export class UnitView {
       const i = counts[u.team];
       if (i >= inst.instanceMatrix.count) continue;
       const bob = (u.speedNow ?? 0) > 0.35 ? Math.sin(u.animT * 11 + u.animPhase) * 0.045 : 0;
-      this.tmpQ.setFromEuler(new THREE.Euler(0, u.yaw + Math.PI, 0));
+      this.tmpQ.setFromEuler(new THREE.Euler(0, u.yaw + SOLDIER_MODEL_YAW, 0));
       this.tmpV.set(u.x, bob, u.z);
       this.tmpS.set(1, 1, 1);
       this.tmpM.compose(this.tmpV, this.tmpQ, this.tmpS);
@@ -404,7 +414,7 @@ export class UnitView {
       if (!u) continue;
       obj.visible = u.alive;
       obj.position.set(u.x, 0, u.z);
-      obj.rotation.y = u.yaw + Math.PI;
+      obj.rotation.y = u.yaw + TANK_MODEL_YAW;
     }
 
     // entrenchment ridges

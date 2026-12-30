@@ -202,6 +202,9 @@ export class World {
   updateUnit(u, dt) {
     u.animT += dt;
     let vx = 0, vz = 0;
+    // heading to the next waypoint, kept separately from the steering vector below: squad
+    // neighbours shove each other around, and facing that shove would spin men on the spot
+    let hx = 0, hz = 0;
 
     if (u.path.length && u.pathIdx < u.path.length) {
       const wp = u.path[u.pathIdx];
@@ -219,6 +222,7 @@ export class World {
         const sp = u.speed;
         vx = (dx / dist) * sp;
         vz = (dz / dist) * sp;
+        hx = dx; hz = dz;
       }
     }
 
@@ -260,8 +264,13 @@ export class World {
       }
       const speed = Math.hypot(vx, vz);
       if (speed > 0.05) {
-        const targetYaw = Math.atan2(vx, vz);
-        u.yaw = lerpAngle(u.yaw, targetYaw, Math.min(1, dt * 9));
+        const targetYaw = Math.atan2(hx || vx, hz || vz);
+        // turning round on the spot beats backpedalling while the yaw catches up: past about
+        // 135 degrees the unit snaps to the new heading instead of easing through the turn
+        const turn = angleDelta(u.yaw, targetYaw);
+        u.yaw = Math.abs(turn) > 2.4
+          ? targetYaw
+          : lerpAngle(u.yaw, targetYaw, Math.min(1, dt * 9));
       }
       u.speedNow = speed;
     } else {
@@ -284,10 +293,14 @@ export class World {
   }
 }
 
-export function lerpAngle(a, b, t) {
+export function angleDelta(a, b) {
   let d = ((b - a + Math.PI) % (Math.PI * 2)) - Math.PI;
   if (d < -Math.PI) d += Math.PI * 2;
-  return a + d * t;
+  return d;
+}
+
+export function lerpAngle(a, b, t) {
+  return a + angleDelta(a, b) * t;
 }
 
 // roster used for the M0 stress scene: 60 units per side, 120 total
