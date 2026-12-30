@@ -104,6 +104,9 @@ const CSS = `
   #end button { margin-top: 6px; padding: 9px 20px; font-family: inherit; font-size: 13px; color: #1b1915;
                 background: #e2c88a; border: none; border-radius: 5px; cursor: pointer; }
   #end button:hover { background: #f0d99f; }
+  #end .btns { display: flex; gap: 8px; align-items: center; }
+  #end button.alt { background: rgba(38,34,28,0.92); color: #e8dcc2; border: 1px solid rgba(226,206,166,0.4); }
+  #end button.alt:hover { background: rgba(54,48,39,0.95); }
   @media (max-width: 1000px), (max-height: 560px) {
     #hint { display: none; }
     #stats { display: none; }
@@ -210,7 +213,8 @@ export class Hud {
         <button id="startBtn">전투 시작</button>
         <button id="tutBtn">튜토리얼부터</button>
       </div></div>
-      <div id="end"><div class="title"></div><div class="sub"></div><button>다시 하기</button></div>
+      <div id="end"><div class="title"></div><div class="sub"></div>
+        <div class="btns"><button data-act="again">다시 하기</button><button data-act="harder" class="alt">난이도 바꿔 다시</button></div></div>
       <div id="selrect"></div>
     `;
     if (!this.showHud) root.style.display = 'none';
@@ -256,7 +260,20 @@ export class Hud {
     this.endEl = root.querySelector('#end');
     this.pauseEl = root.querySelector('#pause');
     this.endShown = false;
-    this.endEl.querySelector('button').addEventListener('click', () => location.reload());
+    this.endEl.querySelectorAll('button').forEach((b) => {
+      b.addEventListener('click', () => {
+        if (b.dataset.act === 'harder') {
+          // cycle easy -> normal -> hard and keep the rest of the url (seed, touch mode)
+          const order = ['easy', 'normal', 'hard'];
+          const u = new URL(location.href);
+          const cur = u.searchParams.get('diff') || this.difficulty || 'normal';
+          u.searchParams.set('diff', order[(order.indexOf(cur) + 1) % order.length]);
+          location.href = u.toString();
+          return;
+        }
+        location.reload();
+      });
+    });
     this.introEl = root.querySelector('#intro');
     this.startBtn = root.querySelector('#startBtn');
     this.started = false;
