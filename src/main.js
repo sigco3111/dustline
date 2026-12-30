@@ -344,10 +344,12 @@ async function boot() {
     hud.renderMinimap(world, match, rig, dt);
 
     window.__ready = true;
-    // gameplay randomness starts from a fixed point so a load is reproducible
-    rnd.reseed(RNG_SEED);
     requestAnimationFrame(frame);
   }
+  // gameplay randomness starts from a fixed point so a load is reproducible.
+  // (Reseeding inside frame() reset the stream every frame, which repeated the
+  // same draws - hit rolls and effect jitter - at the start of each frame.)
+  rnd.reseed(RNG_SEED);
   requestAnimationFrame(frame);
   window.__frameErrors = [];
   window.addEventListener('error', (e) => window.__frameErrors.push(String(e.message)));
