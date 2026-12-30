@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { MAP, TEAMS, CAPTURE_POINTS } from '../config.js';
+import { MAP, TEAMS, CAPTURE_POINTS, RNG_SEED } from '../config.js';
 import {
   setShadows, tint, fitTo, sandbagWall, rubblePile, barbedWire, debrisScatter,
   decorateFacade, buildSkyline, buildStreetProps, mergeByMaterial,
@@ -79,7 +79,10 @@ export async function buildCity(ctx) {
     return cache.get(key);
   };
 
-  for (const b of BUILDINGS) {
+  // each building draws from its own sub-stream: the map must not depend on the order in
+  // which the GLB loads resolve, or two loads of the same seed get different cities
+  for (const [bi, b] of BUILDINGS.entries()) {
+    rnd.reseed((RNG_SEED ^ Math.imul(bi + 1, 0x9e3779b9)) >>> 0);
     const gltf = await loadModel(b.key);
     const o = gltf.scene.clone(true);
     o.traverse((n) => {
@@ -104,7 +107,8 @@ export async function buildCity(ctx) {
 
   /* ---------------- battle-damaged wall modules + blast sites ---------------- */
   const dmg = await loadModel('dmgwall');
-  for (const blast of BLASTS) {
+  for (const [xi, blast] of BLASTS.entries()) {
+    rnd.reseed((RNG_SEED ^ Math.imul(xi + 1, 0x85ebca6b)) >>> 0);
     for (let i = 0; i < blast.walls; i++) {
       const o = dmg.scene.clone(true);
       o.traverse((n) => {
