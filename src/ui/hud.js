@@ -94,6 +94,7 @@ const CSS = `
   @media (max-width: 1000px), (max-height: 560px) {
     #hint { display: none; }
     #stats { display: none; }
+    #intro .box { width: calc(100% - 20px); max-height: calc(100vh - 24px); overflow-y: auto; }
     #title { display: none; }
     #top { top: 8px; gap: 8px; font-size: 11px; max-width: calc(100vw - 12px); }
     #top .mode { display: none; }
