@@ -383,6 +383,28 @@ export class Hud {
         g.fillText(p.id, toX(p.x), toY(p.z));
       }
     }
+    // incoming pressure: enemy squads marching on a point get a pulsing dashed ring
+    if (match) {
+      const tsec = performance.now() / 1000;
+      const pulse = 0.5 + 0.5 * Math.sin(tsec * 5);
+      for (const p of match.points) {
+        if (p.owner === 'enemy') continue;
+        let n = 0;
+        for (const u of world.units) {
+          if (!u.alive || u.team === 'player' || !u.moving || !u.dest) continue;
+          if (Math.hypot(u.dest.x - p.x, u.dest.z - p.z) < p.radius + 7) n++;
+        }
+        if (n < 2) continue;
+        g.save();
+        g.setLineDash([5, 4]);
+        g.beginPath();
+        g.arc(toX(p.x), toY(p.z), (p.radius / 100) * S + 7, 0, Math.PI * 2);
+        g.strokeStyle = `rgba(255,138,90,${0.4 + 0.5 * pulse})`;
+        g.lineWidth = 3;
+        g.stroke();
+        g.restore();
+      }
+    }
     // units
     for (const u of world.units) {
       if (!u.alive) continue;
