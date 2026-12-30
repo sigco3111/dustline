@@ -87,7 +87,10 @@ const CSS = `
          flex-direction: column; gap: 14px; background: rgba(10,9,7,0.62); pointer-events: auto; }
   #end.show { display: flex; }
   #end .title { font-size: 34px; letter-spacing: 0.14em; color: #f4ead4; text-transform: uppercase; }
-  #end .sub { font-size: 13px; color: #c8bda6; }
+  #end .sub { font-size: 13px; color: #cfc4ac; text-align: center; line-height: 1.85;
+              background: rgba(18,16,12,0.88); border: 1px solid rgba(226,206,166,0.24);
+              border-radius: 10px; padding: 14px 26px; min-width: 340px;
+              box-shadow: 0 8px 28px rgba(0,0,0,0.45); }
   #end button { margin-top: 6px; padding: 9px 20px; font-family: inherit; font-size: 13px; color: #1b1915;
                 background: #e2c88a; border: none; border-radius: 5px; cursor: pointer; }
   #end button:hover { background: #f0d99f; }
