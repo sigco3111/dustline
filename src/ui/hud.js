@@ -106,6 +106,7 @@ const CSS = `
              font-family: inherit; font-size: 11px; color: #efe6d2; background: rgba(24,22,18,0.86);
              border: 1px solid rgba(226,206,166,0.35); pointer-events: auto; cursor: pointer; }
   #mutebtn.off { color: #e08a6a; text-decoration: line-through; border-color: rgba(224,138,106,0.6); }
+  body.touch #selection .card { pointer-events: auto; cursor: pointer; }
   body.touch #pausebtn { display: block; }
   body.touch #mutebtn { display: block; }
   #pause { cursor: pointer; }
@@ -381,6 +382,7 @@ export class Hud {
     this.onDelegate = opts.onDelegate || null;
     this.onPause = opts.onPause || null;
     this.onMute = opts.onMute || null;
+    this.onCardClick = opts.onCardClick || null;
     this.tutEl = root.querySelector('#tut');
     window.addEventListener('resize', () => { if (this.tutActive) this.layoutTut(); });
     this.tutIndex = 0;
@@ -477,6 +479,10 @@ export class Hud {
     this.onStart = opts.onStart || null;
     this.mutedFlag = false;
     this.selEl = root.querySelector('#selection');
+    this.selEl.addEventListener('click', (e) => {
+      const card = e.target.closest?.('.card');
+      if (card && card.dataset.squad) this.onCardClick?.(card.dataset.squad);
+    });
     this.rectEl = root.querySelector('#selrect');
     this.fpsAvg = 60;
     this.lastSelKey = '';
@@ -979,7 +985,7 @@ export class Hud {
       this.selEl.innerHTML = '';
       return;
     }
-    const html = (list) => list.map((r) => `<div class="card">
+    const html = (list) => list.map((r) => `<div class="card" data-squad="${r.s.id}">
         <div class="t">${r.grp ? `<span class="grp">${r.grp}</span>` : ''}<span class="tchip ${r.s.type.id}">${TYPE_GLYPH[r.s.type.id] || '?'}</span>${r.s.type.name}${r.s.delegated ? '<span class="deleg">위임</span>' : ''}${r.ordTxt ? `<span class="ord${r.ordTxt === '교전' ? ' fight' : ''}">${r.ordTxt}</span>` : ''}</div>
         <div class="s">${r.men}/${r.total} · <span class="${r.coverCls}">${r.coverTxt}</span></div>
         <div class="bar ${r.hpBand}"><i style="width:${r.hpPct}%"></i></div>

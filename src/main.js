@@ -64,6 +64,15 @@ async function boot() {
     onMinimapClick: (x, z) => { rig.setTarget(x, z); },
     onPause: () => togglePause(),
     onMute: () => toggleMute(),
+    // tapping a squad card on a phone selects that squad and brings the camera to it (the touch Tab key)
+    onCardClick: (id) => {
+      const sq = world.squads.find((q) => q.team === 'player' && String(q.id) === String(id) && q.alive.length);
+      if (!sq) return;
+      input.clearSelection();
+      input.selectSquad(sq);
+      rig.setTarget(sq.center.x, sq.center.z);
+      input.onSelectChange?.();
+    },
     // phones have no F/G key, so the HUD delegation buttons call the same toggles
     onDelegate: (kind) => (kind === 'all' ? input?.toggleGlobalDelegation() : input?.toggleDelegation()),
     skipIntro: q.get('skipintro') === '1',
