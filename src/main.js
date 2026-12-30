@@ -63,6 +63,7 @@ async function boot() {
     },
     onMinimapClick: (x, z) => { rig.setTarget(x, z); },
     onPause: () => togglePause(),
+    onMute: () => toggleMute(),
     // phones have no F/G key, so the HUD delegation buttons call the same toggles
     onDelegate: (kind) => (kind === 'all' ? input?.toggleGlobalDelegation() : input?.toggleDelegation()),
     skipIntro: q.get('skipintro') === '1',
@@ -227,7 +228,7 @@ async function boot() {
   window.addEventListener('pointerdown', unlockAudio, { once: false });
   window.addEventListener('keydown', (e) => {
     unlockAudio();
-    if (e.code === 'KeyM') { audio.setMuted(!audio.muted); hud.setMuted?.(audio.muted); }
+    if (e.code === 'KeyM') toggleMute();
   });
 
   const onResize = () => {
@@ -248,6 +249,10 @@ async function boot() {
   renderer.info.autoReset = false;
   let paused = false;
   let endCam = false;
+  function toggleMute() {
+    audio.setMuted(!audio.muted);
+    hud.setMuted?.(audio.muted);
+  }
   function togglePause() {
     if (!started) return;
     paused = !paused;

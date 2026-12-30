@@ -100,7 +100,12 @@ const CSS = `
   #pausebtn { position: absolute; top: 10px; right: 10px; display: none; padding: 5px 9px; border-radius: 5px;
               font-family: inherit; font-size: 10.5px; color: #efe6d2; background: rgba(24,22,18,0.86);
               border: 1px solid rgba(226,206,166,0.35); pointer-events: auto; cursor: pointer; }
+  #mutebtn { position: absolute; top: 46px; right: 10px; display: none; padding: 4px 9px; border-radius: 5px;
+             font-family: inherit; font-size: 11px; color: #efe6d2; background: rgba(24,22,18,0.86);
+             border: 1px solid rgba(226,206,166,0.35); pointer-events: auto; cursor: pointer; }
+  #mutebtn.off { color: #e08a6a; text-decoration: line-through; border-color: rgba(224,138,106,0.6); }
   body.touch #pausebtn { display: block; }
+  body.touch #mutebtn { display: block; }
   #pause { cursor: pointer; }
   #abilities button .cd { color: #d8c88f; font-size: 10px; }
   #prod { bottom: 14px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; pointer-events: auto; }
@@ -145,7 +150,8 @@ const CSS = `
   #end.show { display: flex; }
   /* the match is over: the play HUD (cards, production, touch buttons, tutorial, toast) would only clutter the result */
   body.ended #selection, body.ended #prod, body.ended #abilities, body.ended #touchcmd,
-  body.ended #touchhint, body.ended #tut, body.ended #toast, body.ended #pausebtn { display: none !important; }
+  body.ended #touchhint, body.ended #tut, body.ended #toast,
+  body.ended #pausebtn, body.ended #mutebtn { display: none !important; }
   #end .title { font-size: 34px; letter-spacing: 0.14em; color: #f4ead4; text-transform: uppercase; }
   #end .sub { font-size: 13px; color: #cfc4ac; text-align: center; line-height: 1.85;
               background: rgba(18,16,12,0.88); border: 1px solid rgba(226,206,166,0.24);
@@ -192,7 +198,7 @@ const CSS = `
     #selection { bottom: 148px; left: 8px; max-width: calc(100vw - 128px); }
     #tut { left: 8px; top: 58px; width: 224px; font-size: 11px; }
     /* narrow: the tutorial sits top-left, so the toast moves to the free space on the right */
-    #toast { top: 56px; left: 8px; right: auto; transform: none; max-width: calc(100vw - 16px);
+    #toast { top: 56px; left: 8px; right: auto; transform: none; max-width: calc(100vw - 64px);
              font-size: 10.5px; line-height: 1.45; text-align: left; }
     body #touchhint { display: block; }
   }
@@ -285,6 +291,7 @@ export class Hud {
       <div id="abilities"></div>
       <div id="touchcmd"></div>
       <button id="pausebtn" title="일시정지" aria-label="일시정지">일시</button>
+      <button id="mutebtn" title="소리 끄기" aria-label="소리 끄기">소리</button>
       <div id="prod" class="panel"></div>
       <div id="selection"></div>
       <div id="hint" class="panel">
@@ -354,6 +361,7 @@ export class Hud {
     this.onAbility = opts.onAbility || null;
     this.onDelegate = opts.onDelegate || null;
     this.onPause = opts.onPause || null;
+    this.onMute = opts.onMute || null;
     this.tutEl = root.querySelector('#tut');
     window.addEventListener('resize', () => { if (this.tutActive) this.layoutTut(); });
     this.tutIndex = 0;
@@ -381,6 +389,8 @@ export class Hud {
       const small = this.pauseEl.querySelector('small');
       if (small) small.textContent = '화면을 탭하면 계속';
     }
+    this.muteBtn = root.querySelector('#mutebtn');
+    this.muteBtn.addEventListener('click', () => this.onMute?.());
     this.pauseBtn = root.querySelector('#pausebtn');
     this.pauseBtn.addEventListener('click', () => this.onPause?.());
     this.pauseEl.addEventListener('click', () => this.onPause?.());
@@ -761,6 +771,11 @@ export class Hud {
 
   setMuted(m) {
     this.mutedFlag = m;
+    if (this.muteBtn) {
+      this.muteBtn.classList.toggle('off', !!m);
+      this.muteBtn.textContent = '소리';
+      this.muteBtn.title = m ? '소리 켜기' : '소리 끄기';
+    }
   }
 
   flashDelegation(on) {
